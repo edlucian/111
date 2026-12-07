@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HEX BREAKER // 十六进制转十进制动态拆解器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0b0e14;
+      --panel-bg: #131822;
+      --crimson: #ff2a55;
+      --cyan: #00f0ff;
+      --gold: #ffd700;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: #e2e8f0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(255, 42, 85, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(0, 240, 255, 0.08) 0%, transparent 40%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* 霓虹发光边框与阴影 */
+    .glow-crimson {
+      box-shadow: 0 0 18px rgba(255, 42, 85, 0.35), inset 0 0 10px rgba(255, 42, 85, 0.15);
+      border-color: var(--crimson);
+    }
+
+    .glow-cyan {
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.35), inset 0 0 10px rgba(0, 240, 255, 0.15);
+      border-color: var(--cyan);
+    }
+
+    .glow-gold {
+      box-shadow: 0 0 24px rgba(255, 215, 0, 0.45), inset 0 0 12px rgba(255, 215, 0, 0.2);
+      border-color: var(--gold);
+    }
+
+    /* 3D 翻牌动画 */
+    .card-container {
+      perspective: 1000px;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+
+    .card-inner.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 1rem;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* H 后缀被劈飞动画 */
+    @keyframes sliceFly {
+      0% {
+        transform: translate(0, 0) rotate(0deg) scale(1);
+        opacity: 1;
+      }
+      30% {
+        transform: translate(12px, -14px) rotate(12deg) scale(1.1);
+        border-color: var(--crimson);
+        color: var(--crimson);
+        box-shadow: 0 0 25px var(--crimson);
+      }
+      100% {
+        transform: translate(90px, -65px) rotate(48deg) scale(0.4);
+        opacity: 0;
+      }
+    }
+
+    .suffix-sliced {
+      animation: sliceFly 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 倍率从天而降砸落动画 */
+    @keyframes slamDown {
+      0% {
+        transform: translateY(-35px) scale(1.3);
+        opacity: 0;
+      }
+      70% {
+        transform: translateY(4px) scale(0.95);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+    }
+
+    .weight-slam {
+      animation: slamDown 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 结果弹出动画 */
+    @keyframes popIn {
+      0% {
+        transform: scale(0.7);
+        opacity: 0;
+      }
+      70% {
+        transform: scale(1.06);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .pop-in {
+      animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 能量光束连接线 */
+    @keyframes pulseBeam {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    .beam-active {
+      animation: pulseBeam 1.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-3 sm:p-6">
+
+  <!-- 顶部街机标题栏 -->
+  <header class="max-w-4xl w-full mx-auto mb-4 sm:mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-[#131822]/90 border border-slate-800 rounded-2xl p-4 sm:p-5 backdrop-blur-md shadow-xl">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 text-xs font-extrabold tracking-widest uppercase bg-[#ff2a55] text-white rounded">DEVIL STYLE // MATH</span>
+          <span class="text-xs mono text-[#00f0ff] tracking-wider">BASE-16 TO BASE-10</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white mt-1">
+          HEX BREAKER <span class="text-slate-400 font-normal mx-1">//</span> <span class="text-[#00f0ff]">十六进制转十进制动态拆解器</span>
+        </h1>
+      </div>
+      <div class="text-xs sm:text-sm text-slate-400 bg-slate-900/80 px-3 py-2 rounded-xl border border-slate-800">
+        口诀：<span class="text-white font-bold">去 H → 字母变数 → 从右发倍率 → 乘完相加</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主体操作与动画舞台 -->
+  <main class="max-w-4xl w-full mx-auto flex-1 flex flex-col gap-4 sm:gap-5">
+
+    <!-- 输入与控制区 -->
+    <section class="bg-[#131822]/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        
+        <!-- 预设按钮与输入框 -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">靶子选择:</span>
+          <div class="flex gap-1.5" id="presetContainer">
+            <button data-val="1FH" class="preset-btn px-3 py-2 rounded-xl mono text-sm font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition active:scale-95">1FH</button>
+            <button data-val="2AH" class="preset-btn px-3 py-2 rounded-xl mono text-sm font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition active:scale-95">2AH</button>
+            <button data-val="FFH" class="preset-btn px-3 py-2 rounded-xl mono text-sm font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition active:scale-95">FFH</button>
+            <button data-val="1A4H" class="preset-btn px-3 py-2 rounded-xl mono text-sm font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition active:scale-95">1A4H</button>
+          </div>
+
+          <div class="flex items-center gap-1.5 ml-0 sm:ml-2">
+            <input 
+              id="hexInput" 
+              type="text" 
+              maxlength="5" 
+              value="1FH" 
+              placeholder="如 3BH"
+              class="w-24 sm:w-28 px-3 py-2 rounded-xl bg-slate-950 border-2 border-slate-700 focus:border-[#00f0ff] focus:outline-none mono text-base font-extrabold text-center text-[#00f0ff] uppercase tracking-widest"
+            />
+            <button id="applyBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition active:scale-95">
+              装填
+            </button>
+          </div>
+        </div>
+
+        <!-- 动画播放控制 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="autoPlayBtn" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#ff2a55] to-[#e11d48] hover:brightness-110 text-white text-sm font-extrabold shadow-lg shadow-[#ff2a55]/25 transition active:scale-95 flex items-center justify-center gap-1.5">
+            <span>▶ 自动播放动画</span>
+          </button>
+          <button id="nextStepBtn" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#00f0ff]/15 hover:bg-[#00f0ff]/25 text-[#00f0ff] border border-[#00f0ff]/50 text-sm font-extrabold transition active:scale-95">
+            单步拆解 ⏭
+          </button>
+          <button id="resetBtn" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-sm font-bold transition active:scale-95">
+            重置
+          </button>
+        </div>
+      </div>
+
+      <!-- 错误提示消息框（绝不用 alert） -->
+      <div id="errorBanner" class="hidden mt-3 px-3 py-2 rounded-xl bg-red-950/80 border border-red-500/60 text-red-200 text-xs font-semibold">
+        ⚠️ 只能输入 1~4 位十六进制字符（0-9、A-F），末尾可带招牌 H！
+      </div>
+    </section>
+
+    <!-- 四步进度指示器与解说台 -->
+    <section class="bg-[#131822]/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
+      <div class="grid grid-cols-4 gap-2 mb-4" id="stepTabs">
+        <div data-step="1" class="step-pill text-center py-2 px-1 rounded-xl border border-slate-800 bg-slate-900/60 text-xs font-bold text-slate-500 transition-all">
+          1. 踢掉招牌 H
+        </div>
+        <div data-step="2" class="step-pill text-center py-2 px-1 rounded-xl border border-slate-800 bg-slate-900/60 text-xs font-bold text-slate-500 transition-all">
+          2. 字母变数字
+        </div>
+        <div data-step="3" class="step-pill text-center py-2 px-1 rounded-xl border border-slate-800 bg-slate-900/60 text-xs font-bold text-slate-500 transition-all">
+          3. 从右发倍率
+        </div>
+        <div data-step="4" class="step-pill text-center py-2 px-1 rounded-xl border border-slate-800 bg-slate-900/60 text-xs font-bold text-slate-500 transition-all">
+          4. 乘完相加
+        </div>
+      </div>
+
+      <!-- 动态中文讲解横幅 -->
+      <div id="narrationBox" class="bg-slate-950/90 border-l-4 border-[#00f0ff] rounded-r-xl p-3.5 sm:p-4 text-sm sm:text-base leading-relaxed text-slate-200">
+        准备就绪！当前目标：<span class="mono font-extrabold text-[#00f0ff]">1FH</span>。点击上方 <span class="text-[#ff2a55] font-bold">「自动播放动画」</span> 或 <span class="text-[#00f0ff] font-bold">「单步拆解」</span>，看老子怎么一刀一刀把它劈开！
+      </div>
+    </section>
+
+    <!-- 核心视觉动画舞台 -->
+    <section class="bg-[#0f131c] border-2 border-slate-800/90 rounded-2xl p-4 sm:p-8 flex-1 flex flex-col items-center justify-center min-h-[330px] relative overflow-hidden shadow-2xl">
+      
+      <!-- 舞台背景装饰字 -->
+      <div class="absolute top-3 left-4 text-[10px] mono tracking-widest text-slate-600 uppercase select-none">
+        STAGE // VISUAL DECONSTRUCTION
+      </div>
+
+      <!-- 卡片矩阵容器 -->
+      <div id="cardsStage" class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 my-4 z-10 w-full">
+        <!-- JS 动态渲染每一位的卡片、倍率徽章、单列乘积 -->
+      </div>
+
+      <!-- 底部总公式与最终十进制大招牌 -->
+      <div id="equationStage" class="w-full max-w-2xl mt-4 pt-4 border-t border-slate-800/80 flex flex-col items-center justify-center min-h-[96px] z-10">
+        <div class="text-xs text-slate-500 mono">等待拆解完成生成算式...</div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- 底部 A-F 速查高亮条 -->
+  <footer class="max-w-4xl w-full mx-auto mt-4 sm:mt-5">
+    <div class="bg-[#131822]/90 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">十六进制字母变身对照表：</span>
+      <div class="grid grid-cols-6 gap-1.5 sm:gap-2 w-full sm:w-auto" id="refTable">
+        <div data-hex="A" class="ref-item px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center mono text-xs font-bold text-slate-400 transition-all">A=10</div>
+        <div data-hex="B" class="ref-item px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center mono text-xs font-bold text-slate-400 transition-all">B=11</div>
+        <div data-hex="C" class="ref-item px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center mono text-xs font-bold text-slate-400 transition-all">C=12</div>
+        <div data-hex="D" class="ref-item px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center mono text-xs font-bold text-slate-400 transition-all">D=13</div>
+        <div data-hex="E" class="ref-item px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center mono text-xs font-bold text-slate-400 transition-all">E=14</div>
+        <div data-hex="F" class="ref-item px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center mono text-xs font-bold text-slate-400 transition-all">F=15</div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // 十六进制字符转十进制数值映射表
+    const HEX_MAP = {
+      '0': 0, '1': 1, '2': 2, '3': 3, '4': 4,
+      '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
+      'A': 10, 'B': 11, 'C': 12, 'D': 13, 'E': 14, 'F': 15
+    };
+
+    // 状态管理
+    let state = {
+      rawInput: '1FH',
+      digits: ['1', 'F'],
+      hasSuffixH: true,
+      currentStep: 0, // 0: 初始, 1: 去H, 2: 字母变数字, 3: 发倍率, 4: 乘完相加
+      isPlaying: false,
+      timers: []
+    };
+
+    // DOM 引用
+    const hexInput = document.getElementById('hexInput');
+    const applyBtn = document.getElementById('applyBtn');
+    const autoPlayBtn = document.getElementById('autoPlayBtn');
+    const nextStepBtn = document.getElementById('nextStepBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const errorBanner = document.getElementById('errorBanner');
+    const cardsStage = document.getElementById('cardsStage');
+    const equationStage = document.getElementById('equationStage');
+    const narrationBox = document.getElementById('narrationBox');
+    const presetBtns = document.querySelectorAll('.preset-btn');
+    const stepTabs = document.querySelectorAll('.step-pill');
+    const refItems = document.querySelectorAll('.ref-item');
+
+    // 清除所有定时器
+    function clearAllTimers() {
+      state.timers.forEach(id => clearTimeout(id));
+      state.timers = [];
+      state.isPlaying = false;
+      autoPlayBtn.innerHTML = '<span>▶ 自动播放动画</span>';
+    }
+
+    // 校验并解析输入
+    function parseHexInput(str) {
+      const cleaned = str.trim().toUpperCase();
+      if (!cleaned) return null;
+      // 匹配 1~4 位 0-9A-F，末尾可选一个 H
+      const match = cleaned.match(/^([0-9A-F]{1,4})(H)?$/);
+      if (!match) return null;
+      return {
+        raw: cleaned,
+        digits: match[1].split(''),
+        hasSuffixH: Boolean(match[2])
+      };
+    }
+
+    // 更新底部 A-F 速查表高亮
+    function updateRefTable() {
+      refItems.forEach(el => {
+        const hexChar = el.dataset.hex;
+        if (state.digits.includes(hexChar)) {
+          el.classList.remove('bg-slate-900', 'border-slate-800', 'text-slate-400');
+          el.classList.add('bg-[#ff2a55]/20', 'border-[#ff2a55]', 'text-white', 'scale-105', 'shadow-md');
+        } else {
+          el.classList.add('bg-slate-900', 'border-slate-800', 'text-slate-400');
+          el.classList.remove('bg-[#ff2a55]/20', 'border-[#ff2a55]', 'text-white', 'scale-105', 'shadow-md');
+        }
+      });
+    }
+
+    // 更新顶部步骤指示条
+    function updateStepTabs() {
+      stepTabs.forEach(tab => {
+        const stepNum = Number(tab.dataset.step);
+        tab.classList.remove('border-[#00f0ff]', 'bg-[#00f0ff]/15', 'text-[#00f0ff]', 'border-[#ff2a55]', 'bg-[#ff2a55]/15', 'text-white');
+        tab.classList.add('border-slate-800', 'bg-slate-900/60', 'text-slate-500');
+
+        if (stepNum === state.currentStep) {
+          tab.classList.remove('border-slate-800', 'bg-slate-900/60', 'text-slate-500');
+          tab.classList.add('border-[#00f0ff]', 'bg-[#00f0ff]/20', 'text-[#00f0ff]', 'shadow-sm');
+        } else if (stepNum < state.currentStep) {
+          tab.classList.remove('border-slate-800', 'bg-slate-900/60', 'text-slate-500');
+          tab.classList.add('border-slate-700', 'bg-slate-800/80', 'text-slate-300');
+        }
+      });
+    }
+
+    // 渲染初始舞台卡片结构
+    function buildStageDOM() {
+      cardsStage.innerHTML = '';
+      const len = state.digits.length;
+
+      state.digits.forEach((char, idx) => {
+        // 从右往左计算位权：最右边 power = 0 (16^0 = 1)
+        const powerFromRight = len - 1 - idx;
+        const weight = Math.pow(16, powerFromRight);
+        const decVal = HEX_MAP[char];
+        const isLetter = isNaN(Number(char));
+
+        const col = document.createElement('div');
+        col.className = 'flex flex-col items-center gap-2.5 sm:gap-3';
+        col.id = `col-${idx}`;
+
+        // 1. 顶部倍率徽章占位（第3步砸下来）
+        const weightBadge = document.createElement('div');
+        weightBadge.id = `weight-${idx}`;
+        weightBadge.className = 'h-10 sm:h-11 px-3 rounded-xl border border-dashed border-slate-700 bg-slate-900/50 flex flex-col items-center justify-center opacity-30 transition-all';
+        weightBadge.innerHTML = `
+          <span class="text-[10px] mono text-slate-500">16<sup>${powerFromRight}</sup></span>
+          <span class="text-xs sm:text-sm mono font-extrabold text-slate-500">× ?</span>
+        `;
+
+        // 2. 中间 3D 翻转数字卡片
+        const cardWrap = document.createElement('div');
+        cardWrap.className = 'card-container w-20 h-24 sm:w-24 sm:h-28';
+        cardWrap.innerHTML = `
+          <div id="card-inner-${idx}" class="card-inner">
+            <!-- 正面：原始十六进制符号 -->
+            <div class="card-face bg-slate-900 border-2 ${isLetter ? 'border-[#ff2a55]/70' : 'border-slate-700'} shadow-lg">
+              <span class="text-[10px] mono uppercase tracking-wider ${isLetter ? 'text-[#ff2a55]' : 'text-slate-500'} mb-1">
+                ${isLetter ? 'HEX 字母' : 'HEX 数字'}
+              </span>
+              <span class="text-3xl sm:text-4xl mono font-extrabold text-white">${char}</span>
+            </div>
+            <!-- 背面：转换后的十进制数值 -->
+            <div class="card-face card-back bg-slate-900 border-2 ${isLetter ? 'glow-crimson' : 'glow-cyan'}">
+              <span class="text-[10px] mono uppercase tracking-wider ${isLetter ? 'text-[#ff2a55]' : 'text-[#00f0ff]'} mb-1">
+                ${isLetter ? `${char} 变身` : '数值不变'}
+              </span>
+              <span class="text-3xl sm:text-4xl mono font-extrabold ${isLetter ? 'text-[#ff2a55]' : 'text-[#00f0ff]'}">${decVal}</span>
+            </div>
+          </div>
+        `;
+
+        // 3. 底部单列乘积结果占位（第4步亮起）
+        const prodBadge = document.createElement('div');
+        prodBadge.id = `prod-${idx}`;
+        prodBadge.className = 'h-11 px-3 rounded-xl bg-slate-900/40 border border-slate-800/80 flex items-center justify-center opacity-0 transition-all';
+        prodBadge.innerHTML = `
+          <span class="mono text-xs sm:text-sm font-bold text-slate-300">${decVal} × ${weight} = <strong class="text-[#ffd700] text-base">${decVal * weight}</strong></span>
+        `;
+
+        col.appendChild(weightBadge);
+        col.appendChild(cardWrap);
+        col.appendChild(prodBadge);
+        cardsStage.appendChild(col);
+      });
+
+      // 如果有尾巴 H，单独加一张招牌卡片在最右边
+      if (state.hasSuffixH) {
+        const suffixWrap = document.createElement('div');
+        suffixWrap.id = 'suffix-card';
+        suffixWrap.className = 'flex flex-col items-center gap-2.5 sm:gap-3 self-center';
+        suffixWrap.innerHTML = `
+          <div class="h-10 sm:h-11"></div>
+          <div class="w-16 h-24 sm:w-20 sm:h-28 rounded-2xl bg-slate-900/90 border-2 border-amber-500/60 flex flex-col items-center justify-center shadow-lg">
+            <span class="text-[10px] mono text-amber-400 mb-1">进制招牌</span>
+            <span class="text-3xl sm:text-4xl mono font-extrabold text-amber-400">H</span>
+          </div>
+          <div class="h-11"></div>
+        `;
+        cardsStage.appendChild(suffixWrap);
+      }
+
+      equationStage.innerHTML = `<div class="text-xs text-slate-500 mono">准备拆解 <span class="text-slate-300 font-bold">${state.rawInput}</span> —— 点击「单步拆解」或「自动播放」开始</div>`;
+    }
+
+    // 执行具体某一步的视觉效果
+    function renderStep(step) {
+      state.currentStep = step;
+      updateStepTabs();
+
+      const len = state.digits.length;
+
+      if (step === 0) {
+        buildStageDOM();
+        narrationBox.innerHTML = `准备就绪！当前目标：<span class="mono font-extrabold text-[#00f0ff]">${state.rawInput}</span>。点击 <span class="text-[#ff2a55] font-bold">「自动播放动画」</span> 或 <span class="text-[#00f0ff] font-bold">「单步拆解」</span> 开始！`;
+        return;
+      }
+
+      // 确保基础 DOM 存在（如果用户直接跳步）
+      if (!document.getElementById('card-inner-0')) {
+        buildStageDOM();
+      }
+
+      // STEP 1: 踢掉招牌 H
+      if (step >= 1) {
+        const suffixEl = document.getElementById('suffix-card');
+        if (suffixEl && !suffixEl.classList.contains('suffix-sliced')) {
+          suffixEl.classList.add('suffix-sliced');
+        }
+        if (step === 1) {
+          narrationBox.innerHTML = state.hasSuffixH
+            ? `<span class="text-[#ff2a55] font-extrabold">【第 1 步：踢掉招牌 H】</span> 末尾的 <span class="mono font-bold text-amber-400">H</span> 只是“十六进制身份证”，不参与计算，一刀劈飞！只留下前面的 <span class="mono font-bold text-white">${state.digits.join(' , ')}</span>。`
+            : `<span class="text-[#ff2a55] font-extrabold">【第 1 步：确认本体】</span> 你输入的数字没有带尾巴 <span class="mono font-bold">H</span>，直接进入下一步拆解！`;
+        }
+      }
+
+      // STEP 2: 字母变数字（3D 翻牌）
+      if (step >= 2) {
+        let letterNotes = [];
+        state.digits.forEach((char, idx) => {
+          const cardInner = document.getElementById(`card-inner-${idx}`);
+          if (cardInner && !cardInner.classList.contains('flipped')) {
+            // 错开一点时间翻牌更有打击感
+            const t = setTimeout(() => {
+              cardInner.classList.add('flipped');
+            }, idx * 140);
+            state.timers.push(t);
+          }
+          if (isNaN(Number(char))) {
+            letterNotes.push(`<span class="mono font-bold text-[#ff2a55]">${char} → ${HEX_MAP[char]}</span>`);
+          }
+        });
+
+        if (step === 2) {
+          const detail = letterNotes.length > 0
+            ? `把字母还原成真实大小：${letterNotes.join('，')}，普通数字保持不变。`
+            : `这一串里没有 A~F 字母，所有数字保持原样！`;
+          narrationBox.innerHTML = `<span class="text-[#00f0ff] font-extrabold">【第 2 步：字母变数字】</span> ${detail}`;
+        }
+      }
+
+      // STEP 3: 从右往左发倍率
+      if (step >= 3) {
+        // 从最右边（idx = len - 1）开始往左逐个砸落倍率
+        for (let r = 0; r < len; r++) {
+          const idx = len - 1 - r;
+          const weight = Math.pow(16, r);
+          const wEl = document.getElementById(`weight-${idx}`);
+          if (wEl && !wEl.dataset.activated) {
+            const t = setTimeout(() => {
+              wEl.dataset.activated = 'true';
+              wEl.className = 'h-10 sm:h-11 px-3 rounded-xl border-2 border-[#00f0ff] bg-[#00f0ff]/15 flex flex-col items-center justify-center weight-slam shadow-md shadow-[#00f0ff]/20';
+              wEl.innerHTML = `
+                <span class="text-[10px] mono text-[#00f0ff]">16<sup>${r}</sup> 位权</span>
+                <span class="text-xs sm:text-sm mono font-extrabold text-white">× ${weight}</span>
+              `;
+            }, r * 260);
+            state.timers.push(t);
+          }
+        }
+
+        if (step === 3) {
+          narrationBox.innerHTML = `<span class="text-[#00f0ff] font-extrabold">【第 3 步：从右往左发倍率】</span> 盯紧顺序！永远从<span class="text-amber-400 font-bold">最右边</span>开始发倍率：第1个乘 <span class="mono font-bold text-white">1</span>，往左走一位乘 <span class="mono font-bold text-white">16</span>（再往左乘 <span class="mono font-bold text-white">256</span>）。`;
+        }
+      }
+
+      // STEP 4: 乘完相加出最终结果
+      if (step >= 4) {
+        let terms = [];
+        let products = [];
+        let total = 0;
+
+        state.digits.forEach((char, idx) => {
+          const powerFromRight = len - 1 - idx;
+          const weight = Math.pow(16, powerFromRight);
+          const decVal = HEX_MAP[char];
+          const prod = decVal * weight;
+          total += prod;
+
+          terms.push(`(${decVal} × ${weight})`);
+          products.push(prod);
+
+          const pEl = document.getElementById(`prod-${idx}`);
+          if (pEl) {
+            const t = setTimeout(() => {
+              pEl.classList.remove('opacity-0');
+              pEl.classList.add('pop-in', 'border-[#ffd700]/60', 'bg-slate-900');
+            }, idx * 180);
+            state.timers.push(t);
+          }
+        });
+
+        const eqTimer = setTimeout(() => {
+          const sumLine = products.length > 1 ? ` = ${products.join(' + ')}` : '';
+          equationStage.innerHTML = `
+            <div class="pop-in flex flex-col items-center gap-3 w-full">
+              <div class="text-xs sm:text-sm mono text-slate-300 bg-slate-900/90 px-4 py-2 rounded-xl border border-slate-700 text-center">
+                ${terms.join(' + ')}${sumLine}
+              </div>
+              <div class="px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-500/20 via-yellow-500/20 to-amber-500/20 border-2 glow-gold flex items-center gap-3">
+                <span class="text-xs sm:text-sm font-extrabold text-amber-300 uppercase tracking-wider">最终十进制结果：</span>
+                <span class="text-3xl sm:text-4xl mono font-extrabold text-[#ffd700]">${total}</span>
+                <span class="text-xs mono text-amber-200/80">(或 ${total}D)</span>
+              </div>
+            </div>
+          `;
+        }, len * 180 + 150);
+        state.timers.push(eqTimer);
+
+        narrationBox.innerHTML = `<span class="text-[#ffd700] font-extrabold">【第 4 步：乘完相加通关！】</span> 每列上下相乘，再把所有结果加起来，直接得出十进制答案 <span class="mono font-extrabold text-[#ffd700] text-lg">${total}</span>！是不是比“除二取余”简单一百倍？`;
+      }
+    }
+
+    // 装填新数字
+    function loadNewHex(inputStr) {
+      clearAllTimers();
+      const parsed = parseHexInput(inputStr);
+      if (!parsed) {
+        errorBanner.classList.remove('hidden');
+        return false;
+      }
+      errorBanner.classList.add('hidden');
+      state.rawInput = parsed.raw;
+      state.digits = parsed.digits;
+      state.hasSuffixH = parsed.hasSuffixH;
+      hexInput.value = parsed.raw;
+
+      updateRefTable();
+      renderStep(0);
+      return true;
+    }
+
+    // 自动播放四步完整动画
+    function startAutoPlay() {
+      if (state.isPlaying) return;
+      if (state.currentStep >= 4) {
+        renderStep(0);
+      }
+      state.isPlaying = true;
+      autoPlayBtn.innerHTML = '<span>⚡ 正在演示...</span>';
+
+      const startFrom = state.currentStep;
+      const delays = [0, 1200, 2600, 4200]; // 每步间隔时间
+      let stepIdx = 0;
+
+      for (let s = startFrom + 1; s <= 4; s++) {
+        const t = setTimeout(() => {
+          renderStep(s);
+          if (s === 4) {
+            state.isPlaying = false;
+            autoPlayBtn.innerHTML = '<span>↻ 重新播放</span>';
+          }
+        }, delays[stepIdx]);
+        state.timers.push(t);
+        stepIdx++;
+      }
+    }
+
+    // 事件绑定
+    presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (loadNewHex(btn.dataset.val)) {
+          startAutoPlay();
+        }
+      });
+    });
+
+    applyBtn.addEventListener('click', () => {
+      if (loadNewHex(hexInput.value)) {
+        startAutoPlay();
+      }
+    });
+
+    hexInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        if (loadNewHex(hexInput.value)) {
+          startAutoPlay();
+        }
+      }
+    });
+
+    autoPlayBtn.addEventListener('click', () => {
+      if (loadNewHex(hexInput.value)) {
+        startAutoPlay();
+      }
+    });
+
+    nextStepBtn.addEventListener('click', () => {
+      clearAllTimers();
+      if (state.currentStep < 4) {
+        renderStep(state.currentStep + 1);
+      } else {
+        renderStep(0);
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      clearAllTimers();
+      renderStep(0);
+    });
+
+    // 页面加载完成后初始化默认靶子 1FH
+    window.addEventListener('DOMContentLoaded', () => {
+      loadNewHex('1FH');
+    });
+  </script>
+</body>
+</html>
