@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>我的动画小站</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #101418;
+    color: #e8ecf1;
+    min-height: 100vh;
+    padding: 48px 20px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: 1px; }
+  .sub { color: #8b98a5; margin-top: 8px; font-size: 14px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 18px;
+    margin-top: 36px;
+  }
+  .card {
+    display: block;
+    background: #1a2129;
+    border: 1px solid #2a343f;
+    border-radius: 14px;
+    padding: 22px;
+    text-decoration: none;
+    color: inherit;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .card:hover { transform: translateY(-3px); border-color: #4a9eda; }
+  .card .emoji { font-size: 40px; }
+  .card h2 { font-size: 18px; margin-top: 14px; }
+  .card p { color: #8b98a5; font-size: 13px; margin-top: 6px; line-height: 1.6; }
+  .card .tag {
+    display: inline-block; margin-top: 12px; font-size: 12px;
+    color: #4a9eda; border: 1px solid #2c4a63; border-radius: 999px; padding: 2px 10px;
+  }
+  .empty {
+    border: 1px dashed #2a343f; border-radius: 14px; padding: 22px;
+    color: #5d6b78; font-size: 14px; display: flex; align-items: center; justify-content: center;
+    min-height: 120px; text-align: center; line-height: 1.7;
+  }
+  footer { margin-top: 48px; color: #48545f; font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎬 我的动画小站</h1>
+  <p class="sub">放我做的代码动画，没事自己翻出来玩。</p>
+
+  <div class="grid">
+    <a class="card" href="pelican.html">
+      <div class="emoji">🚲</div>
+      <h2>鹈鹕骑自行车</h2>
+      <p>Three.js 3D 交互动画：一只鹈鹕蹬着自行车，可以拖动旋转、缩放看它骑行。</p>
+      <span class="tag">3D · 可交互</span>
+    </a>
+
+    <div class="empty">新作品往这里加<br>（做好一个，加一个）</div>
+  </div>
+
+  <footer>edlucian.github.io/111</footer>
+</div>
+</body>
+</html>
