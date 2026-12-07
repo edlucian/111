@@ -17,11 +17,20 @@
   .wrap { max-width: 880px; margin: 0 auto; }
   h1 { font-size: 28px; font-weight: 700; letter-spacing: 1px; }
   .sub { color: #8b98a5; margin-top: 8px; font-size: 14px; }
+  section { margin-top: 44px; }
+  .zone-title {
+    font-size: 20px; font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .zone-title::after {
+    content: ""; flex: 1; height: 1px; background: #2a343f;
+  }
+  .zone-sub { color: #5d6b78; font-size: 13px; margin-top: 6px; }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 18px;
-    margin-top: 36px;
+    margin-top: 20px;
   }
   .card {
     display: block;
@@ -35,10 +44,14 @@
   }
   .card:hover { transform: translateY(-3px); border-color: #4a9eda; }
   .card .emoji { font-size: 40px; }
-  .card h2 { font-size: 18px; margin-top: 14px; }
+  .card h3 { font-size: 18px; margin-top: 14px; }
   .card p { color: #8b98a5; font-size: 13px; margin-top: 6px; line-height: 1.6; }
+  .card .meta {
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid #232c35;
+    font-size: 12px; color: #7d8b99; line-height: 1.9;
+  }
   .card .tag {
-    display: inline-block; margin-top: 12px; font-size: 12px;
+    display: inline-block; font-size: 12px;
     color: #4a9eda; border: 1px solid #2c4a63; border-radius: 999px; padding: 2px 10px;
   }
   .empty {
@@ -46,24 +59,46 @@
     color: #5d6b78; font-size: 14px; display: flex; align-items: center; justify-content: center;
     min-height: 120px; text-align: center; line-height: 1.7;
   }
-  footer { margin-top: 48px; color: #48545f; font-size: 12px; text-align: center; }
+  footer { margin-top: 56px; color: #48545f; font-size: 12px; text-align: center; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>🎬 我的动画小站</h1>
-  <p class="sub">放我做的代码动画，没事自己翻出来玩。</p>
+  <p class="sub">放我做的代码动画，按出自哪个 AI 分区，没事自己翻出来玩。</p>
 
-  <div class="grid">
-    <a class="card" href="pelican.html">
-      <div class="emoji">🚲</div>
-      <h2>鹈鹕骑自行车</h2>
-      <p>Three.js 3D 交互动画：一只鹈鹕蹬着自行车，可以拖动旋转、缩放看它骑行。</p>
-      <span class="tag">3D · 可交互</span>
-    </a>
+  <section>
+    <div class="zone-title">🟣 Muse 做的</div>
+    <p class="zone-sub">Suzuki 经手的作品都在这儿。</p>
+    <div class="grid">
+      <a class="card" href="pelican.html">
+        <div class="emoji">🚲</div>
+        <h3>鹈鹕骑自行车</h3>
+        <p>Three.js 3D 交互动画：一只鹈鹕蹬着自行车，可以拖动旋转、缩放看它骑行。</p>
+        <div class="meta">
+          📅 制作日期：2026-12-04<br>
+          🏷️ 来源：Muse · <span class="tag">3D · 可交互</span>
+        </div>
+      </a>
+      <div class="empty">新作品往这里加<br>（做好一个，加一个）</div>
+    </div>
+  </section>
 
-    <div class="empty">新作品往这里加<br>（做好一个，加一个）</div>
-  </div>
+  <section>
+    <div class="zone-title">🔵 Gemini 做的</div>
+    <p class="zone-sub">谷歌 Gemini 出的作品放这区。</p>
+    <div class="grid">
+      <div class="empty">还没有作品<br>（把文件发我，我贴好标签放进来）</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="zone-title">🟢 豆包做的</div>
+    <p class="zone-sub">豆包出的作品放这区。</p>
+    <div class="grid">
+      <div class="empty">还没有作品<br>（把文件发我，我贴好标签放进来）</div>
+    </div>
+  </section>
 
   <footer>edlucian.github.io/111</footer>
 </div>
