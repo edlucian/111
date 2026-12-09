@@ -3,674 +3,1972 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HEX BREAKER // 十六进制转十进制动态拆解器</title>
+  <title>恶魔猎人·全套进制转换全武器库动态演示器</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap');
+
     :root {
-      --bg-dark: #0b0e14;
-      --panel-bg: #131822;
-      --crimson: #ff2a55;
-      --cyan: #00f0ff;
-      --gold: #ffd700;
+      --bg-obsidian: #0b0d13;
+      --bg-card: #151924;
+      --accent-crimson: #ff2a55;
+      --accent-cyan: #00e5ff;
+      --accent-gold: #ffb703;
     }
 
     body {
-      background-color: var(--bg-dark);
+      background-color: var(--bg-obsidian);
       color: #e2e8f0;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-image: 
-        radial-gradient(circle at 15% 15%, rgba(255, 42, 85, 0.08) 0%, transparent 40%),
-        radial-gradient(circle at 85% 85%, rgba(0, 240, 255, 0.08) 0%, transparent 40%),
-        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(255, 42, 85, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 90%, rgba(0, 229, 255, 0.10), transparent 36%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
       overflow-x: hidden;
     }
 
-    .mono {
-      font-family: 'JetBrains Mono', monospace;
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
-    /* 霓虹发光边框与阴影 */
-    .glow-crimson {
-      box-shadow: 0 0 18px rgba(255, 42, 85, 0.35), inset 0 0 10px rgba(255, 42, 85, 0.15);
-      border-color: var(--crimson);
-    }
-
-    .glow-cyan {
-      box-shadow: 0 0 18px rgba(0, 240, 255, 0.35), inset 0 0 10px rgba(0, 240, 255, 0.15);
-      border-color: var(--cyan);
-    }
-
-    .glow-gold {
-      box-shadow: 0 0 24px rgba(255, 215, 0, 0.45), inset 0 0 12px rgba(255, 215, 0, 0.2);
-      border-color: var(--gold);
-    }
-
-    /* 3D 翻牌动画 */
-    .card-container {
-      perspective: 1000px;
-    }
-
-    .card-inner {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
-      transform-style: preserve-3d;
-    }
-
-    .card-inner.flipped {
-      transform: rotateY(180deg);
-    }
-
-    .card-face {
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      border-radius: 1rem;
-    }
-
-    .card-back {
-      transform: rotateY(180deg);
-    }
-
-    /* H 后缀被劈飞动画 */
-    @keyframes sliceFly {
-      0% {
-        transform: translate(0, 0) rotate(0deg) scale(1);
-        opacity: 1;
-      }
-      30% {
-        transform: translate(12px, -14px) rotate(12deg) scale(1.1);
-        border-color: var(--crimson);
-        color: var(--crimson);
-        box-shadow: 0 0 25px var(--crimson);
-      }
-      100% {
-        transform: translate(90px, -65px) rotate(48deg) scale(0.4);
-        opacity: 0;
-      }
-    }
-
-    .suffix-sliced {
-      animation: sliceFly 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    /* 倍率从天而降砸落动画 */
-    @keyframes slamDown {
-      0% {
-        transform: translateY(-35px) scale(1.3);
-        opacity: 0;
-      }
-      70% {
-        transform: translateY(4px) scale(0.95);
-        opacity: 1;
-      }
-      100% {
-        transform: translateY(0) scale(1);
-        opacity: 1;
-      }
-    }
-
-    .weight-slam {
-      animation: slamDown 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-    }
-
-    /* 结果弹出动画 */
+    /* Arcade Animations */
     @keyframes popIn {
-      0% {
-        transform: scale(0.7);
-        opacity: 0;
-      }
-      70% {
-        transform: scale(1.06);
-        opacity: 1;
-      }
-      100% {
-        transform: scale(1);
-        opacity: 1;
-      }
+      0% { opacity: 0; transform: scale(0.72) translateY(8px); }
+      70% { opacity: 1; transform: scale(1.05) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
-    .pop-in {
-      animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    @keyframes slideDown {
+      0% { opacity: 0; transform: translateY(-22px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
 
-    /* 能量光束连接线 */
-    @keyframes pulseBeam {
-      0%, 100% { opacity: 0.45; }
-      50% { opacity: 1; }
+    @keyframes sliceFlash {
+      0% { transform: scaleY(0); opacity: 0; box-shadow: 0 0 0px #ff2a55; }
+      50% { transform: scaleY(1.12); opacity: 1; box-shadow: 0 0 18px #ff2a55, 0 0 30px #00e5ff; }
+      100% { transform: scaleY(1); opacity: 1; box-shadow: 0 0 10px rgba(255, 42, 85, 0.7); }
     }
 
-    .beam-active {
-      animation: pulseBeam 1.2s infinite ease-in-out;
+    @keyframes flipReveal {
+      0% { transform: rotateY(90deg) scale(0.9); opacity: 0.3; }
+      100% { transform: rotateY(0deg) scale(1); opacity: 1; }
     }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 14px rgba(255, 183, 3, 0.35); }
+      50% { box-shadow: 0 0 26px rgba(255, 183, 3, 0.75); }
+    }
+
+    .anim-pop {
+      animation: popIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .anim-slide-down {
+      animation: slideDown 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .anim-slice {
+      animation: sliceFlash 0.5s ease-out forwards;
+      transform-origin: top center;
+    }
+
+    .anim-flip {
+      animation: flipReveal 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .anim-jackpot {
+      animation: pulseGlow 1.8s infinite ease-in-out;
+    }
+
+    @keyframes eqBounce {
+      0%, 100% { transform: scaleY(0.25); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      transform-origin: bottom;
+      animation: eqBounce 0.42s infinite ease-in-out;
+    }
+
+    /* Custom Scrollbar for horizontal pill bars on mobile */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between p-3 sm:p-6">
+<body class="min-h-screen flex flex-col justify-between pb-10">
 
-  <!-- 顶部街机标题栏 -->
-  <header class="max-w-4xl w-full mx-auto mb-4 sm:mb-6">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-[#131822]/90 border border-slate-800 rounded-2xl p-4 sm:p-5 backdrop-blur-md shadow-xl">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 text-xs font-extrabold tracking-widest uppercase bg-[#ff2a55] text-white rounded">DEVIL STYLE // MATH</span>
-          <span class="text-xs mono text-[#00f0ff] tracking-wider">BASE-16 TO BASE-10</span>
+  <!-- TOP ARCADE HEADER -->
+  <header class="border-b border-slate-800/90 bg-[#0e1119]/90 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#ff2a55] to-[#990022] flex items-center justify-center font-black text-white text-lg shadow-lg shadow-[#ff2a55]/30 select-none">
+            DMC
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded bg-[#ff2a55]/20 text-[#ff2a55] border border-[#ff2a55]/40">
+                STYLISH ARSENAL // 单招特训
+              </span>
+              <span class="hidden sm:inline-block text-xs font-mono-code text-[#00e5ff]">COMBO × 5 WEAPONS + GROOVE SFX</span>
+            </div>
+            <h1 class="text-lg sm:text-xl font-black tracking-tight text-white mt-0.5">
+              恶魔猎人 · 全套进制转换全武器库动态演示器
+            </h1>
+          </div>
         </div>
-        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white mt-1">
-          HEX BREAKER <span class="text-slate-400 font-normal mx-1">//</span> <span class="text-[#00f0ff]">十六进制转十进制动态拆解器</span>
-        </h1>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Reactive Mini Equalizer + Groove HUD + Sound & Beat Controls -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-[#151924] border border-slate-700/80 rounded-xl px-2.5 py-1.5">
+            <div id="eqVisualizer" class="flex items-end gap-0.5 h-4 w-5 mr-1 opacity-40 transition-opacity">
+              <span class="w-1 h-full bg-[#ff2a55] rounded-full eq-bar" style="animation-delay: 0s;"></span>
+              <span class="w-1 h-full bg-[#ffb703] rounded-full eq-bar" style="animation-delay: 0.14s;"></span>
+              <span class="w-1 h-full bg-[#00e5ff] rounded-full eq-bar" style="animation-delay: 0.28s;"></span>
+            </div>
+            <span id="grooveHudBadge" class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 font-mono-code text-[11px] font-extrabold text-[#ffb703] tracking-tight">
+              ⚔️ 138 BPM · CYBER BREAKBEAT
+            </span>
+            <button id="soundToggleBtn" class="px-2.5 py-1 rounded-lg bg-[#00e5ff]/20 border border-[#00e5ff]/60 text-[#00e5ff] text-xs font-black transition active:scale-95">
+              🔊 音效: 开
+            </button>
+            <button id="beatToggleBtn" class="px-2.5 py-1 rounded-lg bg-[#ff2a55]/20 border border-[#ff2a55]/60 text-[#ff8fa3] text-xs font-black transition active:scale-95">
+              🥁 律动节拍: 开
+            </button>
+          </div>
+
+          <button id="toggleRulesBtn" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-300 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition active:scale-95">
+            <span>⚠️ 考场防坑铁律</span>
+            <span id="rulesChevron" class="text-xs">▲</span>
+          </button>
+        </div>
       </div>
-      <div class="text-xs sm:text-sm text-slate-400 bg-slate-900/80 px-3 py-2 rounded-xl border border-slate-800">
-        口诀：<span class="text-white font-bold">去 H → 字母变数 → 从右发倍率 → 乘完相加</span>
+
+      <!-- ANTI-MISTAKE IRON RULES BAR -->
+      <div id="antiMistakeBar" class="grid grid-cols-1 md:grid-cols-3 gap-2 pt-1">
+        <div class="bg-[#151924] border border-[#ff2a55]/40 rounded-xl px-3 py-2 flex items-center gap-2.5">
+          <span class="px-2 py-0.5 rounded-lg bg-[#ff2a55] text-white font-black text-xs shrink-0">铁律 01</span>
+          <p class="text-xs text-slate-200 leading-snug">
+            尾巴字母 <span class="font-mono-code font-bold text-[#ffb703]">B / O / H</span> 死都不能吞！没挂招牌直接零蛋！
+          </p>
+        </div>
+        <div class="bg-[#151924] border border-[#00e5ff]/40 rounded-xl px-3 py-2 flex items-center gap-2.5">
+          <span class="px-2 py-0.5 rounded-lg bg-[#00e5ff] text-slate-950 font-black text-xs shrink-0">铁律 02</span>
+          <p class="text-xs text-slate-200 leading-snug">
+            小数 <span class="font-mono-code font-bold text-[#00e5ff]">0</span> 是占座不掏钱，座位死死焊在地板上，绝不能删！
+          </p>
+        </div>
+        <div class="bg-[#151924] border border-[#ffb703]/40 rounded-xl px-3 py-2 flex items-center gap-2.5">
+          <span class="px-2 py-0.5 rounded-lg bg-[#ffb703] text-slate-950 font-black text-xs shrink-0">铁律 03</span>
+          <p class="text-xs text-slate-200 leading-snug">
+            <span class="font-bold text-white">乘 2 是左移</span>（变大），<span class="font-bold text-white">除 2 是右移</span>（变小），概念别搞反！
+          </p>
+        </div>
       </div>
+
+      <!-- 5 WEAPON NAVIGATION TABS -->
+      <nav class="flex gap-2 overflow-x-auto no-scrollbar pt-1" id="weaponTabs">
+        <button data-tab="slice" class="tab-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border transition flex items-center gap-1.5">
+          <span>⚔️ 1. 切刀分组法</span>
+          <span class="text-[11px] opacity-75 font-mono-code">(二↔八/十六)</span>
+        </button>
+        <button data-tab="intWeight" class="tab-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border transition flex items-center gap-1.5">
+          <span>🎯 2. 整数位权展开</span>
+          <span class="text-[11px] opacity-75 font-mono-code">(二/八/十六→十)</span>
+        </button>
+        <button data-tab="fracSeat" class="tab-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border transition flex items-center gap-1.5">
+          <span>💺 3. 小数砍半占座</span>
+          <span class="text-[11px] opacity-75 font-mono-code">(二/八小数→十)</span>
+        </button>
+        <button data-tab="div2" class="tab-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border transition flex items-center gap-1.5">
+          <span>🪜 4. 除二取余倒序</span>
+          <span class="text-[11px] opacity-75 font-mono-code">(十整数→二)</span>
+        </button>
+        <button data-tab="mul2" class="tab-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border transition flex items-center gap-1.5">
+          <span>🔫 5. 乘二取整顺序</span>
+          <span class="text-[11px] opacity-75 font-mono-code">(十小数→二)</span>
+        </button>
+      </nav>
     </div>
   </header>
 
-  <!-- 主体操作与动画舞台 -->
-  <main class="max-w-4xl w-full mx-auto flex-1 flex flex-col gap-4 sm:gap-5">
+  <!-- MAIN ARENA -->
+  <main class="max-w-6xl w-full mx-auto px-4 pt-5 flex-1 flex flex-col gap-5">
 
-    <!-- 输入与控制区 -->
-    <section class="bg-[#131822]/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        
-        <!-- 预设按钮与输入框 -->
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">靶子选择:</span>
-          <div class="flex gap-1.5" id="presetContainer">
-            <button data-val="1FH" class="preset-btn px-3 py-2 rounded-xl mono text-sm font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition active:scale-95">1FH</button>
-            <button data-val="2AH" class="preset-btn px-3 py-2 rounded-xl mono text-sm font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition active:scale-95">2AH</button>
-            <button data-val="FFH" class="preset-btn px-3 py-2 rounded-xl mono text-sm font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition active:scale-95">FFH</button>
-            <button data-val="1A4H" class="preset-btn px-3 py-2 rounded-xl mono text-sm font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition active:scale-95">1A4H</button>
+    <!-- CONTROL DECK CARD -->
+    <section class="bg-[#151924] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <!-- Left: Mode Selector + Presets + Custom Input -->
+        <div class="flex flex-col gap-3 flex-1">
+          <div id="modeSelectorRow" class="flex flex-wrap items-center gap-2"></div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">课程真题靶子：</span>
+            <div id="presetRow" class="flex flex-wrap gap-1.5"></div>
           </div>
 
-          <div class="flex items-center gap-1.5 ml-0 sm:ml-2">
-            <input 
-              id="hexInput" 
-              type="text" 
-              maxlength="5" 
-              value="1FH" 
-              placeholder="如 3BH"
-              class="w-24 sm:w-28 px-3 py-2 rounded-xl bg-slate-950 border-2 border-slate-700 focus:border-[#00f0ff] focus:outline-none mono text-base font-extrabold text-center text-[#00f0ff] uppercase tracking-widest"
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="customInput" class="text-xs font-extrabold uppercase tracking-wider text-slate-400">自定义输入：</label>
+            <input
+              id="customInput"
+              type="text"
+              placeholder="输入数字..."
+              class="px-3.5 py-2 rounded-xl bg-[#0b0d13] border border-slate-700 focus:border-[#00e5ff] focus:outline-none font-mono-code text-sm sm:text-base font-bold text-white w-44 sm:w-56 uppercase"
             />
-            <button id="applyBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition active:scale-95">
-              装填
+            <button id="loadInputBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-extrabold text-white border border-slate-600 transition active:scale-95">
+              装填靶子
             </button>
+            <div id="precisionBox" class="hidden items-center gap-1.5 ml-1">
+              <span class="text-xs font-bold text-slate-400">保留位数:</span>
+              <select id="precisionSelect" class="px-2.5 py-2 rounded-xl bg-[#0b0d13] border border-slate-700 text-xs font-mono-code font-bold text-[#ffb703] focus:outline-none">
+                <option value="4">4 位</option>
+                <option value="5">5 位</option>
+                <option value="6">6 位</option>
+              </select>
+            </div>
           </div>
+
+          <!-- Inline Validation Message Box (No alert!) -->
+          <div id="errorBanner" class="hidden px-3.5 py-2 rounded-xl bg-[#ff2a55]/15 border border-[#ff2a55] text-[#ff8fa3] text-xs font-bold"></div>
         </div>
 
-        <!-- 动画播放控制 -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="autoPlayBtn" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#ff2a55] to-[#e11d48] hover:brightness-110 text-white text-sm font-extrabold shadow-lg shadow-[#ff2a55]/25 transition active:scale-95 flex items-center justify-center gap-1.5">
+        <!-- Right: Arcade Playback Controls -->
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-800">
+          <button id="autoPlayBtn" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-gradient-to-r from-[#ff2a55] to-[#d90429] hover:brightness-110 text-white text-xs sm:text-sm font-black tracking-wide shadow-lg shadow-[#ff2a55]/30 transition active:scale-95 flex items-center justify-center gap-1.5">
             <span>▶ 自动播放动画</span>
           </button>
-          <button id="nextStepBtn" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#00f0ff]/15 hover:bg-[#00f0ff]/25 text-[#00f0ff] border border-[#00f0ff]/50 text-sm font-extrabold transition active:scale-95">
-            单步拆解 ⏭
+          <button id="stepNextBtn" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-[#00e5ff]/15 hover:bg-[#00e5ff]/25 border border-[#00e5ff]/60 text-[#00e5ff] text-xs sm:text-sm font-black transition active:scale-95 flex items-center justify-center gap-1.5">
+            <span>⏭ 下一步</span>
           </button>
-          <button id="resetBtn" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-sm font-bold transition active:scale-95">
-            重置
+          <button id="resetBtn" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs sm:text-sm font-bold transition active:scale-95">
+            ↺ 重置
           </button>
         </div>
-      </div>
-
-      <!-- 错误提示消息框（绝不用 alert） -->
-      <div id="errorBanner" class="hidden mt-3 px-3 py-2 rounded-xl bg-red-950/80 border border-red-500/60 text-red-200 text-xs font-semibold">
-        ⚠️ 只能输入 1~4 位十六进制字符（0-9、A-F），末尾可带招牌 H！
       </div>
     </section>
 
-    <!-- 四步进度指示器与解说台 -->
-    <section class="bg-[#131822]/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
-      <div class="grid grid-cols-4 gap-2 mb-4" id="stepTabs">
-        <div data-step="1" class="step-pill text-center py-2 px-1 rounded-xl border border-slate-800 bg-slate-900/60 text-xs font-bold text-slate-500 transition-all">
-          1. 踢掉招牌 H
-        </div>
-        <div data-step="2" class="step-pill text-center py-2 px-1 rounded-xl border border-slate-800 bg-slate-900/60 text-xs font-bold text-slate-500 transition-all">
-          2. 字母变数字
-        </div>
-        <div data-step="3" class="step-pill text-center py-2 px-1 rounded-xl border border-slate-800 bg-slate-900/60 text-xs font-bold text-slate-500 transition-all">
-          3. 从右发倍率
-        </div>
-        <div data-step="4" class="step-pill text-center py-2 px-1 rounded-xl border border-slate-800 bg-slate-900/60 text-xs font-bold text-slate-500 transition-all">
-          4. 乘完相加
-        </div>
+    <!-- STEP PROGRESS & COACH NARRATOR -->
+    <section class="bg-[#151924] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="stepPills" class="flex flex-wrap items-center gap-1.5"></div>
+        <span id="stepCounterBadge" class="text-xs font-mono-code font-bold px-2.5 py-1 rounded-lg bg-slate-900 text-slate-400 border border-slate-800">
+          STEP 0 / 0
+        </span>
       </div>
 
-      <!-- 动态中文讲解横幅 -->
-      <div id="narrationBox" class="bg-slate-950/90 border-l-4 border-[#00f0ff] rounded-r-xl p-3.5 sm:p-4 text-sm sm:text-base leading-relaxed text-slate-200">
-        准备就绪！当前目标：<span class="mono font-extrabold text-[#00f0ff]">1FH</span>。点击上方 <span class="text-[#ff2a55] font-bold">「自动播放动画」</span> 或 <span class="text-[#00f0ff] font-bold">「单步拆解」</span>，看老子怎么一刀一刀把它劈开！
+      <div class="bg-[#0b0d13] border-l-4 border-[#ff2a55] rounded-r-xl p-3.5 sm:p-4 flex items-start gap-3">
+        <span class="px-2 py-0.5 rounded bg-[#ff2a55] text-white font-black text-[11px] shrink-0 mt-0.5">教练拆招</span>
+        <p id="narratorText" class="text-sm sm:text-base text-slate-100 leading-relaxed font-medium"></p>
       </div>
     </section>
 
-    <!-- 核心视觉动画舞台 -->
-    <section class="bg-[#0f131c] border-2 border-slate-800/90 rounded-2xl p-4 sm:p-8 flex-1 flex flex-col items-center justify-center min-h-[330px] relative overflow-hidden shadow-2xl">
-      
-      <!-- 舞台背景装饰字 -->
-      <div class="absolute top-3 left-4 text-[10px] mono tracking-widest text-slate-600 uppercase select-none">
-        STAGE // VISUAL DECONSTRUCTION
+    <!-- VISUAL ANIMATION STAGE -->
+    <section class="bg-[#151924] border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl min-h-[340px] flex flex-col justify-between relative overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-800/80 pb-3 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#ff2a55]"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#ffb703]"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#00e5ff]"></span>
+          <span id="stageTitle" class="text-xs font-mono-code font-bold uppercase tracking-wider text-slate-400 ml-1">
+            BATTLEFIELD // VISUALIZER
+          </span>
+        </div>
+        <span id="stageFormulaHint" class="text-xs font-mono-code text-[#00e5ff] font-bold"></span>
       </div>
 
-      <!-- 卡片矩阵容器 -->
-      <div id="cardsStage" class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 my-4 z-10 w-full">
-        <!-- JS 动态渲染每一位的卡片、倍率徽章、单列乘积 -->
-      </div>
+      <!-- Dynamic Stage Canvas Area -->
+      <div id="stageContent" class="flex-1 flex flex-col items-center justify-center py-2 w-full"></div>
 
-      <!-- 底部总公式与最终十进制大招牌 -->
-      <div id="equationStage" class="w-full max-w-2xl mt-4 pt-4 border-t border-slate-800/80 flex flex-col items-center justify-center min-h-[96px] z-10">
-        <div class="text-xs text-slate-500 mono">等待拆解完成生成算式...</div>
+      <!-- Final Jackpot Result Banner -->
+      <div id="jackpotBox" class="hidden mt-5 pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 bg-gradient-to-r from-[#ffb703]/15 via-[#ff2a55]/15 to-[#00e5ff]/15 border border-[#ffb703]/50 rounded-2xl px-4 py-3.5 anim-jackpot">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-[#ffb703] text-slate-950 font-black text-xs tracking-wider">JACKPOT // 锁定战果</span>
+          <span id="jackpotDesc" class="text-xs sm:text-sm text-slate-200 font-semibold"></span>
+        </div>
+        <div id="jackpotValue" class="font-mono-code text-xl sm:text-2xl font-black text-[#ffb703] tracking-wider"></div>
       </div>
-
     </section>
 
   </main>
 
-  <!-- 底部 A-F 速查高亮条 -->
-  <footer class="max-w-4xl w-full mx-auto mt-4 sm:mt-5">
-    <div class="bg-[#131822]/90 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-      <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">十六进制字母变身对照表：</span>
-      <div class="grid grid-cols-6 gap-1.5 sm:gap-2 w-full sm:w-auto" id="refTable">
-        <div data-hex="A" class="ref-item px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center mono text-xs font-bold text-slate-400 transition-all">A=10</div>
-        <div data-hex="B" class="ref-item px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center mono text-xs font-bold text-slate-400 transition-all">B=11</div>
-        <div data-hex="C" class="ref-item px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center mono text-xs font-bold text-slate-400 transition-all">C=12</div>
-        <div data-hex="D" class="ref-item px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center mono text-xs font-bold text-slate-400 transition-all">D=13</div>
-        <div data-hex="E" class="ref-item px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center mono text-xs font-bold text-slate-400 transition-all">E=14</div>
-        <div data-hex="F" class="ref-item px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center mono text-xs font-bold text-slate-400 transition-all">F=15</div>
-      </div>
-    </div>
-  </footer>
-
   <script>
-    // 十六进制字符转十进制数值映射表
-    const HEX_MAP = {
-      '0': 0, '1': 1, '2': 2, '3': 3, '4': 4,
-      '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
-      'A': 10, 'B': 11, 'C': 12, 'D': 13, 'E': 14, 'F': 15
-    };
+    // ==========================================
+    // 1.5 WEB AUDIO API 5-STYLE GROOVE & SFX ENGINE
+    // ==========================================
+    const GrooveAudio = (() => {
+      let ctx = null;
+      let soundEnabled = true;
+      let beatEnabled = true;
+      let beatTimer = null;
+      let beatStep = 0;
+      let currentTab = 'slice';
 
-    // 状态管理
-    let state = {
-      rawInput: '1FH',
-      digits: ['1', 'F'],
-      hasSuffixH: true,
-      currentStep: 0, // 0: 初始, 1: 去H, 2: 字母变数字, 3: 发倍率, 4: 乘完相加
-      isPlaying: false,
-      timers: []
-    };
+      // Distinct Groove Profiles per Tab
+      const GROOVE_PROFILES = {
+        slice: {
+          name: '⚔️ 138 BPM · CYBER BREAKBEAT',
+          bpm: 138,
+          stepsPerBeat: 4, // 16th-note resolution for crisp samurai breakbeats
+          eqSpeed: '0.28s',
+          colors: ['#ff2a55', '#00e5ff', '#ff2a55'],
+          badgeClass: 'text-[#ff2a55] border-[#ff2a55]/50 bg-[#ff2a55]/10'
+        },
+        intWeight: {
+          name: '🎸 110 BPM · INDUSTRIAL STOMP',
+          bpm: 110,
+          stepsPerBeat: 4,
+          eqSpeed: '0.45s',
+          colors: ['#ffb703', '#ff2a55', '#ffb703'],
+          badgeClass: 'text-[#ffb703] border-[#ffb703]/50 bg-[#ffb703]/10'
+        },
+        fracSeat: {
+          name: '🎷 92 BPM · LO-FI CHILL FUNK',
+          bpm: 92,
+          stepsPerBeat: 4,
+          eqSpeed: '0.58s',
+          colors: ['#00e5ff', '#34d399', '#a78bfa'],
+          badgeClass: 'text-[#00e5ff] border-[#00e5ff]/50 bg-[#00e5ff]/10'
+        },
+        div2: {
+          name: '🚀 128 BPM · ARCADE TRANCE ARP',
+          bpm: 128,
+          stepsPerBeat: 4,
+          eqSpeed: '0.34s',
+          colors: ['#a855f7', '#00e5ff', '#ff2a55'],
+          badgeClass: 'text-purple-300 border-purple-400/50 bg-purple-500/15'
+        },
+        mul2: {
+          name: '⚡ 145 BPM · LASER DNB RUSH',
+          bpm: 145,
+          stepsPerBeat: 4,
+          eqSpeed: '0.22s',
+          colors: ['#10b981', '#ffb703', '#00e5ff'],
+          badgeClass: 'text-emerald-300 border-emerald-400/50 bg-emerald-500/15'
+        }
+      };
 
-    // DOM 引用
-    const hexInput = document.getElementById('hexInput');
-    const applyBtn = document.getElementById('applyBtn');
-    const autoPlayBtn = document.getElementById('autoPlayBtn');
-    const nextStepBtn = document.getElementById('nextStepBtn');
-    const resetBtn = document.getElementById('resetBtn');
+      const SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+        return ctx;
+      }
+
+      // Reusable white noise buffer generator
+      function playNoise(c, now, dur, filterType, freq, gainVal, qVal = 1) {
+        const size = Math.max(1, Math.floor(c.sampleRate * dur));
+        const buf = c.createBuffer(1, size, c.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < size; i++) data[i] = Math.random() * 2 - 1;
+
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        const filter = c.createBiquadFilter();
+        filter.type = filterType;
+        filter.frequency.setValueAtTime(freq, now);
+        filter.Q.value = qVal;
+
+        const gain = c.createGain();
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(c.destination);
+        src.start(now);
+      }
+
+      function playKick(c, now, startFreq = 150, endFreq = 42, dur = 0.16, vol = 0.32, punch = false) {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = punch ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur * 0.85);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.01);
+      }
+
+      function updateGrooveHUD(tabId) {
+        currentTab = tabId;
+        const prof = GROOVE_PROFILES[tabId] || GROOVE_PROFILES.slice;
+        const badge = document.getElementById('grooveHudBadge');
+        const eq = document.getElementById('eqVisualizer');
+        if (badge) {
+          badge.textContent = prof.name;
+          badge.className = `px-2 py-0.5 rounded-md border font-mono-code text-[11px] font-extrabold tracking-tight transition-all ${prof.badgeClass}`;
+        }
+        if (eq) {
+          const bars = eq.querySelectorAll('.eq-bar');
+          bars.forEach((b, idx) => {
+            b.style.animationDuration = prof.eqSpeed;
+            b.style.backgroundColor = prof.colors[idx % prof.colors.length];
+          });
+        }
+      }
+
+      function pulseEQ(durationMs = 240) {
+        const eq = document.getElementById('eqVisualizer');
+        if (!eq || !soundEnabled) return;
+        eq.classList.remove('opacity-40');
+        eq.classList.add('opacity-100');
+        clearTimeout(eq._fadeTimer);
+        eq._fadeTimer = setTimeout(() => {
+          if (!beatTimer) {
+            eq.classList.remove('opacity-100');
+            eq.classList.add('opacity-40');
+          }
+        }, durationMs);
+      }
+
+      // 1. Tactile Arcade Blip (Tab / Button click)
+      function playBlip(freq = 540) {
+        if (!soundEnabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        pulseEQ(150);
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.45, now + 0.065);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      }
+
+      // 2. Sharp Metallic Katana Slash Sweep (切刀分组)
+      function playSlice() {
+        if (!soundEnabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        pulseEQ(320);
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(1650, now);
+        osc.frequency.exponentialRampToValueAtTime(190, now + 0.24);
+
+        const filter = c.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2400, now);
+        filter.Q.value = 5;
+
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+        playNoise(c, now, 0.14, 'highpass', 4500, 0.15);
+      }
+
+      // 3. Ascending Coin / Rhodes Chime for active '1' or Weight hit
+      function playCoinStep(index = 0) {
+        if (!soundEnabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        pulseEQ(220);
+        const now = c.currentTime;
+        const baseFreq = SCALE[index % SCALE.length];
+
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = currentTab === 'fracSeat' ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.setValueAtTime(baseFreq * 1.5, now + 0.055);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+
+      // 4. Placeholder '0' Cinema Seat Lock (Comical Record Scratch + Heavy Mechanical Latch)
+      function playSeatLock() {
+        if (!soundEnabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        pulseEQ(200);
+        const now = c.currentTime;
+
+        // Comical mini vinyl scratch down-up
+        const scratch = c.createOscillator();
+        const sGain = c.createGain();
+        scratch.type = 'sawtooth';
+        scratch.frequency.setValueAtTime(420, now);
+        scratch.frequency.exponentialRampToValueAtTime(110, now + 0.07);
+        scratch.frequency.exponentialRampToValueAtTime(260, now + 0.12);
+        sGain.gain.setValueAtTime(0.14, now);
+        sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        scratch.connect(sGain);
+        sGain.connect(c.destination);
+        scratch.start(now);
+        scratch.stop(now + 0.14);
+
+        // Heavy mechanical lock thunk
+        playKick(c, now + 0.04, 130, 44, 0.12, 0.24, true);
+      }
+
+      // 5. Reverse Sweep Whoosh (除二取余倒序读数专属音效)
+      function playReverseWhoosh() {
+        if (!soundEnabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        pulseEQ(420);
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(1320, now + 0.36);
+
+        const filter = c.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(400, now);
+        filter.frequency.exponentialRampToValueAtTime(3600, now + 0.36);
+
+        gain.gain.setValueAtTime(0.02, now);
+        gain.gain.linearRampToValueAtTime(0.22, now + 0.28);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+
+      // 6. Rhythmic Ratchet / Laser Pinball Pluck
+      function playRatchet(count = 4, ascending = true) {
+        if (!soundEnabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        pulseEQ(count * 85);
+        const steps = Math.min(count, 6);
+        const isPinball = currentTab === 'mul2';
+        for (let i = 0; i < steps; i++) {
+          const t = c.currentTime + i * 0.075;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = isPinball ? 'sine' : 'square';
+          const idx = ascending ? i : (steps - 1 - i);
+          const f = SCALE[idx % SCALE.length];
+          osc.frequency.setValueAtTime(isPinball ? f * 1.5 : f, t);
+          if (isPinball) {
+            osc.frequency.exponentialRampToValueAtTime(f * 3, t + 0.065);
+          }
+          gain.gain.setValueAtTime(0.13, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(t);
+          osc.stop(t + 0.075);
+        }
+      }
+
+      // 7. Stylish Arcade Jackpot Victory Flourish
+      function playJackpot() {
+        if (!soundEnabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        pulseEQ(750);
+        const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const t = c.currentTime + idx * 0.065;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = idx === notes.length - 1 ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+
+          const filter = c.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(3000, t);
+
+          const dur = idx === notes.length - 1 ? 0.5 : 0.18;
+          gain.gain.setValueAtTime(0.17, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(c.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        });
+      }
+
+      // ==========================================
+      // 5 DISTINCT 16-STEP GROOVE PATTERNS
+      // ==========================================
+      function triggerBeatTick() {
+        if (!soundEnabled || !beatEnabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        const s = beatStep % 16;
+
+        // 1. TAB 1 (SLICE): 138 BPM Cyber-Samurai Breakbeat + Acid Stabs
+        if (currentTab === 'slice') {
+          // Syncopated breakbeat kick: 0, 3, 6, 10
+          if (s === 0 || s === 3 || s === 6 || s === 10) {
+            playKick(c, now, 165, 42, 0.14, 0.34, true);
+          }
+          // Sharp metallic snare on 4, 12 + ghost hit on 15
+          if (s === 4 || s === 12) {
+            playNoise(c, now, 0.11, 'bandpass', 1800, 0.22, 2.2);
+          } else if (s === 15) {
+            playNoise(c, now, 0.05, 'highpass', 3200, 0.09);
+          }
+          // Fast sliced 16th hi-hats
+          playNoise(c, now, 0.028, 'highpass', 7500, s % 2 === 0 ? 0.065 : 0.03);
+          // Acid 303-style bass stabs
+          const acidNotes = { 0: 73.42, 3: 73.42, 6: 87.31, 8: 98.00, 10: 110.00, 14: 87.31 };
+          if (acidNotes[s]) {
+            const osc = c.createOscillator();
+            const f = c.createBiquadFilter();
+            const g = c.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(acidNotes[s], now);
+            f.type = 'lowpass';
+            f.frequency.setValueAtTime(1100, now);
+            f.frequency.exponentialRampToValueAtTime(220, now + 0.11);
+            f.Q.value = 6;
+            g.gain.setValueAtTime(0.15, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.connect(f); f.connect(g); g.connect(c.destination);
+            osc.start(now); osc.stop(now + 0.13);
+          }
+        }
+
+        // 2. TAB 2 (INT WEIGHT): 110 BPM Heavy Industrial Metal Stomp
+        else if (currentTab === 'intWeight') {
+          // Heavy double-stomp kick on 0, 2, 8, 10
+          if (s === 0 || s === 2 || s === 8 || s === 10) {
+            playKick(c, now, 135, 36, 0.22, 0.40, true);
+          }
+          // Massive industrial anvil snare on 4, 12
+          if (s === 4 || s === 12) {
+            playNoise(c, now, 0.18, 'lowpass', 2400, 0.28);
+            playKick(c, now, 220, 95, 0.09, 0.20, true);
+          }
+          // Climbing power-chord bass riff (root + fifth)
+          const metalRiff = { 0: 65.41, 2: 65.41, 4: 77.78, 6: 87.31, 8: 98.00, 10: 98.00, 12: 116.54, 14: 130.81 };
+          if (metalRiff[s]) {
+            [1, 1.5].forEach(ratio => {
+              const osc = c.createOscillator();
+              const f = c.createBiquadFilter();
+              const g = c.createGain();
+              osc.type = 'square';
+              osc.frequency.setValueAtTime(metalRiff[s] * ratio, now);
+              f.type = 'lowpass';
+              f.frequency.setValueAtTime(680, now);
+              g.gain.setValueAtTime(0.10, now);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+              osc.connect(f); f.connect(g); g.connect(c.destination);
+              osc.start(now); osc.stop(now + 0.20);
+            });
+          }
+        }
+
+        // 3. TAB 3 (FRAC SEAT): 92 BPM Lo-Fi Hip-Hop / Chill Funk Groove
+        else if (currentTab === 'fracSeat') {
+          // Swung boom-bap kick on 0, 7, 10
+          if (s === 0 || s === 7 || s === 10) {
+            playKick(c, now, 115, 44, 0.18, 0.30, false);
+          }
+          // Dusty lo-fi rimshot/snare on 4, 12
+          if (s === 4 || s === 12) {
+            playNoise(c, now, 0.11, 'bandpass', 1150, 0.15, 1.5);
+          }
+          // Laid-back 8th-note vinyl hat
+          if (s % 2 === 0) {
+            playNoise(c, now, 0.04, 'bandpass', 4800, 0.045, 2);
+          }
+          // Warm Rhodes electric piano chord stabs on 0 and 8
+          if (s === 0 || s === 8) {
+            const chord = s === 0 ? [174.61, 220.00, 261.63, 329.63] : [164.81, 196.00, 246.94, 293.66]; // Fmaj7 -> Em7
+            chord.forEach(freq => {
+              const osc = c.createOscillator();
+              const g = c.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now);
+              g.gain.setValueAtTime(0.055, now);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+              osc.connect(g); g.connect(c.destination);
+              osc.start(now); osc.stop(now + 0.46);
+            });
+          }
+        }
+
+        // 4. TAB 4 (DIV 2): 128 BPM Arcade Trance / Rising Arp Pulse
+        else if (currentTab === 'div2') {
+          // Four-on-the-floor trance kick on 0, 4, 8, 12
+          if (s % 4 === 0) {
+            playKick(c, now, 155, 40, 0.15, 0.32, false);
+          }
+          // Off-beat open hi-hat on 2, 6, 10, 14
+          if (s % 4 === 2) {
+            playNoise(c, now, 0.09, 'highpass', 6500, 0.08);
+          }
+          // Continuous 16th-note upward-climbing trance arpeggio
+          const arpNotes = [130.81, 164.81, 196.00, 261.63, 146.83, 174.61, 220.00, 293.66];
+          const note = arpNotes[s % arpNotes.length] * (s >= 8 ? 2 : 1);
+          const osc = c.createOscillator();
+          const f = c.createBiquadFilter();
+          const g = c.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(note, now);
+          f.type = 'lowpass';
+          f.frequency.setValueAtTime(1400, now);
+          f.frequency.exponentialRampToValueAtTime(320, now + 0.09);
+          g.gain.setValueAtTime(0.09, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+          osc.connect(f); f.connect(g); g.connect(c.destination);
+          osc.start(now); osc.stop(now + 0.11);
+        }
+
+        // 5. TAB 5 (MUL 2): 145 BPM Drum & Bass / Laser Pinball Rush
+        else if (currentTab === 'mul2') {
+          // Classic fast DnB two-step kick on 0 and 10
+          if (s === 0 || s === 10) {
+            playKick(c, now, 170, 44, 0.13, 0.35, true);
+          }
+          // Crisp DnB snare on 4 and 12
+          if (s === 4 || s === 12) {
+            playNoise(c, now, 0.10, 'highpass', 1400, 0.24);
+            playKick(c, now, 240, 110, 0.06, 0.16, false);
+          }
+          // Rapid shuffling 16th cymbals
+          playNoise(c, now, 0.025, 'highpass', 8000, s % 4 === 2 ? 0.08 : 0.035);
+          // Bouncy sub-bass + laser pinball plucks
+          if (s === 0 || s === 6 || s === 10) {
+            const sub = c.createOscillator();
+            const sg = c.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(s === 6 ? 73.42 : 55.00, now);
+            sg.gain.setValueAtTime(0.24, now);
+            sg.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            sub.connect(sg); sg.connect(c.destination);
+            sub.start(now); sub.stop(now + 0.19);
+          }
+          if (s === 3 || s === 7 || s === 14) {
+            const laser = c.createOscillator();
+            const lg = c.createGain();
+            laser.type = 'sine';
+            laser.frequency.setValueAtTime(880, now);
+            laser.frequency.exponentialRampToValueAtTime(320, now + 0.06);
+            lg.gain.setValueAtTime(0.08, now);
+            lg.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+            laser.connect(lg); lg.connect(c.destination);
+            laser.start(now); laser.stop(now + 0.07);
+          }
+        }
+
+        beatStep++;
+      }
+
+      function startBeat() {
+        stopBeat(); // Prevent overlapping timers
+        if (!soundEnabled || !beatEnabled) return;
+        ensureCtx();
+        const prof = GROOVE_PROFILES[currentTab] || GROOVE_PROFILES.slice;
+        const stepIntervalMs = (60 / prof.bpm / prof.stepsPerBeat) * 1000;
+        beatStep = 0;
+        triggerBeatTick();
+        beatTimer = setInterval(triggerBeatTick, stepIntervalMs);
+        const eq = document.getElementById('eqVisualizer');
+        if (eq) {
+          eq.classList.remove('opacity-40');
+          eq.classList.add('opacity-100');
+        }
+      }
+
+      function stopBeat() {
+        if (beatTimer) {
+          clearInterval(beatTimer);
+          beatTimer = null;
+        }
+        const eq = document.getElementById('eqVisualizer');
+        if (eq) {
+          eq.classList.remove('opacity-100');
+          eq.classList.add('opacity-40');
+        }
+      }
+
+      function toggleSound() {
+        soundEnabled = !soundEnabled;
+        if (!soundEnabled) stopBeat();
+        else playBlip(660);
+        return soundEnabled;
+      }
+
+      function toggleBeat() {
+        beatEnabled = !beatEnabled;
+        if (!beatEnabled) stopBeat();
+        else if (soundEnabled) playBlip(740);
+        return beatEnabled;
+      }
+
+      return {
+        updateGrooveHUD,
+        playBlip,
+        playSlice,
+        playCoinStep,
+        playSeatLock,
+        playReverseWhoosh,
+        playRatchet,
+        playJackpot,
+        startBeat,
+        stopBeat,
+        toggleSound,
+        toggleBeat
+      };
+    })();
+
+    // ==========================================
+    // 2. DOM REFERENCES
+    // ==========================================
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const modeSelectorRow = document.getElementById('modeSelectorRow');
+    const presetRow = document.getElementById('presetRow');
+    const customInput = document.getElementById('customInput');
+    const loadInputBtn = document.getElementById('loadInputBtn');
+    const precisionBox = document.getElementById('precisionBox');
+    const precisionSelect = document.getElementById('precisionSelect');
     const errorBanner = document.getElementById('errorBanner');
-    const cardsStage = document.getElementById('cardsStage');
-    const equationStage = document.getElementById('equationStage');
-    const narrationBox = document.getElementById('narrationBox');
-    const presetBtns = document.querySelectorAll('.preset-btn');
-    const stepTabs = document.querySelectorAll('.step-pill');
-    const refItems = document.querySelectorAll('.ref-item');
+    const autoPlayBtn = document.getElementById('autoPlayBtn');
+    const stepNextBtn = document.getElementById('stepNextBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const stepPills = document.getElementById('stepPills');
+    const stepCounterBadge = document.getElementById('stepCounterBadge');
+    const narratorText = document.getElementById('narratorText');
+    const stageTitle = document.getElementById('stageTitle');
+    const stageFormulaHint = document.getElementById('stageFormulaHint');
+    const stageContent = document.getElementById('stageContent');
+    const jackpotBox = document.getElementById('jackpotBox');
+    const jackpotDesc = document.getElementById('jackpotDesc');
+    const jackpotValue = document.getElementById('jackpotValue');
 
-    // 清除所有定时器
-    function clearAllTimers() {
-      state.timers.forEach(id => clearTimeout(id));
-      state.timers = [];
-      state.isPlaying = false;
+    // ==========================================
+    // 3. PARSERS & VALIDATORS
+    // ==========================================
+    function showError(msg) {
+      errorBanner.textContent = `⚠️ ${msg}`;
+      errorBanner.classList.remove('hidden');
+    }
+
+    function clearError() {
+      errorBanner.classList.add('hidden');
+      errorBanner.textContent = '';
+    }
+
+    function stopAutoPlay() {
+      if (state.autoTimer) {
+        clearInterval(state.autoTimer);
+        state.autoTimer = null;
+      }
+      GrooveAudio.stopBeat();
       autoPlayBtn.innerHTML = '<span>▶ 自动播放动画</span>';
     }
 
-    // 校验并解析输入
-    function parseHexInput(str) {
-      const cleaned = str.trim().toUpperCase();
-      if (!cleaned) return null;
-      // 匹配 1~4 位 0-9A-F，末尾可选一个 H
-      const match = cleaned.match(/^([0-9A-F]{1,4})(H)?$/);
-      if (!match) return null;
-      return {
-        raw: cleaned,
-        digits: match[1].split(''),
-        hasSuffixH: Boolean(match[2])
-      };
-    }
-
-    // 更新底部 A-F 速查表高亮
-    function updateRefTable() {
-      refItems.forEach(el => {
-        const hexChar = el.dataset.hex;
-        if (state.digits.includes(hexChar)) {
-          el.classList.remove('bg-slate-900', 'border-slate-800', 'text-slate-400');
-          el.classList.add('bg-[#ff2a55]/20', 'border-[#ff2a55]', 'text-white', 'scale-105', 'shadow-md');
-        } else {
-          el.classList.add('bg-slate-900', 'border-slate-800', 'text-slate-400');
-          el.classList.remove('bg-[#ff2a55]/20', 'border-[#ff2a55]', 'text-white', 'scale-105', 'shadow-md');
-        }
-      });
-    }
-
-    // 更新顶部步骤指示条
-    function updateStepTabs() {
-      stepTabs.forEach(tab => {
-        const stepNum = Number(tab.dataset.step);
-        tab.classList.remove('border-[#00f0ff]', 'bg-[#00f0ff]/15', 'text-[#00f0ff]', 'border-[#ff2a55]', 'bg-[#ff2a55]/15', 'text-white');
-        tab.classList.add('border-slate-800', 'bg-slate-900/60', 'text-slate-500');
-
-        if (stepNum === state.currentStep) {
-          tab.classList.remove('border-slate-800', 'bg-slate-900/60', 'text-slate-500');
-          tab.classList.add('border-[#00f0ff]', 'bg-[#00f0ff]/20', 'text-[#00f0ff]', 'shadow-sm');
-        } else if (stepNum < state.currentStep) {
-          tab.classList.remove('border-slate-800', 'bg-slate-900/60', 'text-slate-500');
-          tab.classList.add('border-slate-700', 'bg-slate-800/80', 'text-slate-300');
-        }
-      });
-    }
-
-    // 渲染初始舞台卡片结构
-    function buildStageDOM() {
-      cardsStage.innerHTML = '';
-      const len = state.digits.length;
-
-      state.digits.forEach((char, idx) => {
-        // 从右往左计算位权：最右边 power = 0 (16^0 = 1)
-        const powerFromRight = len - 1 - idx;
-        const weight = Math.pow(16, powerFromRight);
-        const decVal = HEX_MAP[char];
-        const isLetter = isNaN(Number(char));
-
-        const col = document.createElement('div');
-        col.className = 'flex flex-col items-center gap-2.5 sm:gap-3';
-        col.id = `col-${idx}`;
-
-        // 1. 顶部倍率徽章占位（第3步砸下来）
-        const weightBadge = document.createElement('div');
-        weightBadge.id = `weight-${idx}`;
-        weightBadge.className = 'h-10 sm:h-11 px-3 rounded-xl border border-dashed border-slate-700 bg-slate-900/50 flex flex-col items-center justify-center opacity-30 transition-all';
-        weightBadge.innerHTML = `
-          <span class="text-[10px] mono text-slate-500">16<sup>${powerFromRight}</sup></span>
-          <span class="text-xs sm:text-sm mono font-extrabold text-slate-500">× ?</span>
-        `;
-
-        // 2. 中间 3D 翻转数字卡片
-        const cardWrap = document.createElement('div');
-        cardWrap.className = 'card-container w-20 h-24 sm:w-24 sm:h-28';
-        cardWrap.innerHTML = `
-          <div id="card-inner-${idx}" class="card-inner">
-            <!-- 正面：原始十六进制符号 -->
-            <div class="card-face bg-slate-900 border-2 ${isLetter ? 'border-[#ff2a55]/70' : 'border-slate-700'} shadow-lg">
-              <span class="text-[10px] mono uppercase tracking-wider ${isLetter ? 'text-[#ff2a55]' : 'text-slate-500'} mb-1">
-                ${isLetter ? 'HEX 字母' : 'HEX 数字'}
-              </span>
-              <span class="text-3xl sm:text-4xl mono font-extrabold text-white">${char}</span>
-            </div>
-            <!-- 背面：转换后的十进制数值 -->
-            <div class="card-face card-back bg-slate-900 border-2 ${isLetter ? 'glow-crimson' : 'glow-cyan'}">
-              <span class="text-[10px] mono uppercase tracking-wider ${isLetter ? 'text-[#ff2a55]' : 'text-[#00f0ff]'} mb-1">
-                ${isLetter ? `${char} 变身` : '数值不变'}
-              </span>
-              <span class="text-3xl sm:text-4xl mono font-extrabold ${isLetter ? 'text-[#ff2a55]' : 'text-[#00f0ff]'}">${decVal}</span>
-            </div>
-          </div>
-        `;
-
-        // 3. 底部单列乘积结果占位（第4步亮起）
-        const prodBadge = document.createElement('div');
-        prodBadge.id = `prod-${idx}`;
-        prodBadge.className = 'h-11 px-3 rounded-xl bg-slate-900/40 border border-slate-800/80 flex items-center justify-center opacity-0 transition-all';
-        prodBadge.innerHTML = `
-          <span class="mono text-xs sm:text-sm font-bold text-slate-300">${decVal} × ${weight} = <strong class="text-[#ffd700] text-base">${decVal * weight}</strong></span>
-        `;
-
-        col.appendChild(weightBadge);
-        col.appendChild(cardWrap);
-        col.appendChild(prodBadge);
-        cardsStage.appendChild(col);
-      });
-
-      // 如果有尾巴 H，单独加一张招牌卡片在最右边
-      if (state.hasSuffixH) {
-        const suffixWrap = document.createElement('div');
-        suffixWrap.id = 'suffix-card';
-        suffixWrap.className = 'flex flex-col items-center gap-2.5 sm:gap-3 self-center';
-        suffixWrap.innerHTML = `
-          <div class="h-10 sm:h-11"></div>
-          <div class="w-16 h-24 sm:w-20 sm:h-28 rounded-2xl bg-slate-900/90 border-2 border-amber-500/60 flex flex-col items-center justify-center shadow-lg">
-            <span class="text-[10px] mono text-amber-400 mb-1">进制招牌</span>
-            <span class="text-3xl sm:text-4xl mono font-extrabold text-amber-400">H</span>
-          </div>
-          <div class="h-11"></div>
-        `;
-        cardsStage.appendChild(suffixWrap);
+    function parseAndValidate() {
+      clearError();
+      let raw = customInput.value.trim().toUpperCase();
+      if (!raw) {
+        showError('输入框是空的！先敲个数字或者点上面的真题靶子。');
+        return false;
       }
 
-      equationStage.innerHTML = `<div class="text-xs text-slate-500 mono">准备拆解 <span class="text-slate-300 font-bold">${state.rawInput}</span> —— 点击「单步拆解」或「自动播放」开始</div>`;
+      // TAB 1: SLICE
+      if (state.tab === 'slice') {
+        if (state.mode === 'bin2oct' || state.mode === 'bin2hex') {
+          const clean = raw.endsWith('B') ? raw.slice(0, -1) : raw;
+          if (!/^[01]+(\.[01]+)?$/.test(clean) || clean.length > 18) {
+            showError('二进制只能包含 0、1 和最多一个小数点（末尾可带 B），长度别超过 16 位！');
+            return false;
+          }
+          const groupSize = state.mode === 'bin2oct' ? 3 : 4;
+          const targetSuffix = state.mode === 'bin2oct' ? 'O' : 'H';
+          const parts = clean.split('.');
+          const intRaw = parts[0];
+          const fracRaw = parts[1] || '';
+
+          // Left pad integer with 0s
+          const intRem = intRaw.length % groupSize;
+          const intPadCount = intRem === 0 ? 0 : groupSize - intRem;
+          const intPadded = '0'.repeat(intPadCount) + intRaw;
+
+          // Right pad fraction with 0s
+          let fracPadCount = 0;
+          let fracPadded = '';
+          if (fracRaw.length > 0) {
+            const fracRem = fracRaw.length % groupSize;
+            fracPadCount = fracRem === 0 ? 0 : groupSize - fracRem;
+            fracPadded = fracRaw + '0'.repeat(fracPadCount);
+          }
+
+          const sliceGroups = (str, isFrac) => {
+            const groups = [];
+            for (let i = 0; i < str.length; i += groupSize) {
+              const chunk = str.slice(i, i + groupSize);
+              const val = parseInt(chunk, 2);
+              const hexChar = DEC_TO_HEX[val];
+              groups.push({
+                bits: chunk.split(''),
+                val,
+                char: hexChar,
+                isFlipped: val >= 10,
+                isFrac
+              });
+            }
+            return groups;
+          };
+
+          const intGroups = sliceGroups(intPadded, false);
+          const fracGroups = fracPadded ? sliceGroups(fracPadded, true) : [];
+          const finalStr = intGroups.map(g => g.char).join('') +
+            (fracGroups.length ? '.' + fracGroups.map(g => g.char).join('') : '') +
+            targetSuffix;
+
+          state.parsedData = {
+            subMode: 'binToTarget',
+            rawDisplay: raw.endsWith('B') ? raw : raw + 'B',
+            clean,
+            groupSize,
+            targetSuffix,
+            intRaw,
+            fracRaw,
+            intPadCount,
+            fracPadCount,
+            intPadded,
+            fracPadded,
+            intGroups,
+            fracGroups,
+            finalStr
+          };
+          state.maxSteps = 5;
+          return true;
+        } else {
+          // octhex2bin
+          let detectedBase = 16;
+          let suffix = 'H';
+          let clean = raw;
+          if (raw.endsWith('O') || raw.endsWith('Q')) {
+            detectedBase = 8;
+            suffix = 'O';
+            clean = raw.slice(0, -1);
+          } else if (raw.endsWith('H')) {
+            detectedBase = 16;
+            suffix = 'H';
+            clean = raw.slice(0, -1);
+          } else if (/^[0-7]+$/.test(raw)) {
+            detectedBase = 8;
+            suffix = 'O';
+          }
+
+          if (detectedBase === 8 && !/^[0-7]{1,5}$/.test(clean)) {
+            showError('八进制只能包含 0~7，最多 5 位（末尾可带 O）！');
+            return false;
+          }
+          if (detectedBase === 16 && !/^[0-9A-F]{1,4}$/.test(clean)) {
+            showError('十六进制只能包含 0~9 和 A~F，最多 4 位（末尾可带 H）！');
+            return false;
+          }
+
+          const bitLen = detectedBase === 8 ? 3 : 4;
+          const items = clean.split('').map(ch => {
+            const val = HEX_MAP[ch];
+            const bin = val.toString(2).padStart(bitLen, '0');
+            return {
+              char: ch,
+              val,
+              isLetter: isNaN(Number(ch)),
+              bits: bin.split('')
+            };
+          });
+
+          const rawBin = items.map(i => i.bits.join('')).join('');
+          const trimmedBin = rawBin.replace(/^0+(?=[01])/, '');
+
+          state.parsedData = {
+            subMode: 'targetToBin',
+            rawDisplay: clean + suffix,
+            clean,
+            suffix,
+            detectedBase,
+            bitLen,
+            items,
+            rawBin,
+            trimmedBin,
+            finalStr: trimmedBin + 'B'
+          };
+          state.maxSteps = 3;
+          return true;
+        }
+      }
+
+      // TAB 2: INTEGER WEIGHT EXPANSION
+      if (state.tab === 'intWeight') {
+        let base = 16, suffix = 'H';
+        if (state.mode === 'oct2dec') { base = 8; suffix = 'O'; }
+        if (state.mode === 'bin2dec') { base = 2; suffix = 'B'; }
+
+        let clean = raw.endsWith(suffix) ? raw.slice(0, -1) : raw;
+        if (base === 16 && !/^[0-9A-F]{1,5}$/.test(clean)) {
+          showError('请输入 1~5 位十六进制整数（0-9, A-F，末尾可带 H）！');
+          return false;
+        }
+        if (base === 8 && !/^[0-7]{1,5}$/.test(clean)) {
+          showError('请输入 1~5 位八进制整数（0-7，末尾可带 O）！');
+          return false;
+        }
+        if (base === 2 && !/^[01]{1,8}$/.test(clean)) {
+          showError('请输入 1~8 位二进制整数（0 或 1，末尾可带 B）！');
+          return false;
+        }
+
+        const chars = clean.split('');
+        const len = chars.length;
+        const cols = chars.map((ch, idx) => {
+          const power = len - 1 - idx;
+          const weight = Math.pow(base, power);
+          const decVal = HEX_MAP[ch];
+          return {
+            char: ch,
+            decVal,
+            isLetter: isNaN(Number(ch)),
+            power,
+            weight,
+            product: decVal * weight
+          };
+        });
+
+        const total = cols.reduce((acc, c) => acc + c.product, 0);
+        state.parsedData = {
+          base,
+          suffix,
+          rawDisplay: clean + suffix,
+          clean,
+          cols,
+          total
+        };
+        state.maxSteps = 5;
+        return true;
+      }
+
+      // TAB 3: FRACTION SEATS
+      if (state.tab === 'fracSeat') {
+        if (state.mode === 'binFrac') {
+          let clean = raw.endsWith('B') ? raw.slice(0, -1) : raw;
+          if (!/^0\.[01]{1,6}$/.test(clean)) {
+            showError('请输入形如 0.1101B 的纯二进制小数（小数点后 1~6 位）！');
+            return false;
+          }
+          const fracBits = clean.slice(2).split('');
+          const seats = fracBits.map((bit, idx) => {
+            const denom = Math.pow(2, idx + 1);
+            const val = 1 / denom;
+            return {
+              seatNum: idx + 1,
+              bit,
+              denom,
+              val,
+              valStr: val.toString()
+            };
+          });
+          const total = seats.reduce((sum, s) => sum + (s.bit === '1' ? s.val : 0), 0);
+          const maxDenom = Math.pow(2, fracBits.length);
+          const numerator = Math.round(total * maxDenom);
+
+          state.parsedData = {
+            subMode: 'binFrac',
+            rawDisplay: clean + 'B',
+            octDigits: null,
+            seats,
+            total,
+            fractionStr: `${numerator}/${maxDenom}`
+          };
+          state.maxSteps = 3;
+          return true;
+        } else {
+          // octFrac
+          let clean = (raw.endsWith('O') || raw.endsWith('Q')) ? raw.slice(0, -1) : raw;
+          if (!/^0\.[0-7]{1,2}$/.test(clean)) {
+            showError('单招常考 1~2 位八进制小数，请输入形如 0.42O 的数字！');
+            return false;
+          }
+          const octDigits = clean.slice(2).split('').map(d => {
+            const val = Number(d);
+            return {
+              char: d,
+              bits: val.toString(2).padStart(3, '0').split('')
+            };
+          });
+          const expandedBits = octDigits.flatMap(o => o.bits);
+          const seats = expandedBits.map((bit, idx) => {
+            const denom = Math.pow(2, idx + 1);
+            const val = 1 / denom;
+            return {
+              seatNum: idx + 1,
+              bit,
+              denom,
+              val,
+              valStr: val.toString()
+            };
+          });
+          const total = seats.reduce((sum, s) => sum + (s.bit === '1' ? s.val : 0), 0);
+          const maxDenom = Math.pow(2, expandedBits.length);
+          const numerator = Math.round(total * maxDenom);
+
+          state.parsedData = {
+            subMode: 'octFrac',
+            rawDisplay: clean + 'O',
+            octDigits,
+            seats,
+            total,
+            fractionStr: `${numerator}/${maxDenom}`
+          };
+          state.maxSteps = 4;
+          return true;
+        }
+      }
+
+      // TAB 4: DIVIDE BY 2
+      if (state.tab === 'div2') {
+        let clean = raw.endsWith('D') ? raw.slice(0, -1) : raw;
+        if (!/^\d{1,4}$/.test(clean) || Number(clean) < 0 || Number(clean) > 2048) {
+          showError('请输入 0 ~ 2048 之间的十进制正整数（比如 25 或 42）！');
+          return false;
+        }
+        let n = Number(clean);
+        const rows = [];
+        if (n === 0) {
+          rows.push({ dividend: 0, quotient: 0, remainder: 0 });
+        } else {
+          while (n > 0) {
+            const q = Math.floor(n / 2);
+            const r = n % 2;
+            rows.push({ dividend: n, quotient: q, remainder: r });
+            n = q;
+          }
+        }
+        const binStr = rows.map(r => r.remainder).reverse().join('');
+        state.parsedData = {
+          original: Number(clean),
+          rows,
+          binStr,
+          finalStr: binStr + 'B'
+        };
+        state.maxSteps = 3;
+        return true;
+      }
+
+      // TAB 5: MULTIPLY BY 2
+      if (state.tab === 'mul2') {
+        let clean = raw.endsWith('D') ? raw.slice(0, -1) : raw;
+        if (!/^0\.\d{1,5}$/.test(clean) || Number(clean) === 0) {
+          showError('请输入形如 0.375 或 0.456 的纯十进制小数（大于 0 小于 1）！');
+          return false;
+        }
+        const targetBits = Number(precisionSelect.value);
+        let cur = Number(clean);
+        const rows = [];
+        let hitZero = false;
+
+        for (let i = 0; i < targetBits; i++) {
+          const prod = Number((cur * 2).toFixed(8));
+          const intPart = Math.floor(prod + 1e-9);
+          const fracPart = Number((prod - intPart).toFixed(8));
+          rows.push({
+            stepIndex: i + 1,
+            inputFrac: cur,
+            product: prod,
+            intPart,
+            remFrac: fracPart
+          });
+          cur = fracPart;
+          if (cur === 0) {
+            hitZero = true;
+            break;
+          }
+        }
+
+        const binFrac = rows.map(r => r.intPart).join('');
+        state.parsedData = {
+          original: clean,
+          targetBits,
+          rows,
+          hitZero,
+          binFrac,
+          finalStr: '0.' + binFrac + 'B'
+        };
+        state.maxSteps = 3;
+        return true;
+      }
+
+      return false;
     }
 
-    // 执行具体某一步的视觉效果
-    function renderStep(step) {
-      state.currentStep = step;
-      updateStepTabs();
+    // ==========================================
+    // 4. UI CONTROLS & STEP PILLS RENDERER
+    // ==========================================
+    const STEP_LABELS = {
+      slice_binToTarget: ['1. 确认小数点与去B', '2. 左右补0凑满位', '3. 落刀切开+架位权', '4. 算总和/字母翻牌', '5. 合并挂招牌'],
+      slice_targetToBin: ['1. 踢掉招牌+字母变数', '2. 拆成3位/4位二进制', '3. 拼接并挂B招牌'],
+      intWeight: ['1. 踢掉尾巴招牌', '2. A~F字母翻牌变数', '3. 从右往左砸倍率', '4. 单列上下相乘', '5. 全部相加锁定战果'],
+      fracSeat_binFrac: ['1. 入座固定价目表', '2. 1掏钱 / 0占座锁死', '3. 对齐小数点相加'],
+      fracSeat_octFrac: ['1. 421拆成二进制', '2. 入座砍半价目表', '3. 1掏钱 / 0占座锁死', '4. 对齐小数点相加'],
+      div2: ['1. 短除法一路除2到底', '2. 从下往上倒序收集余数', '3. 挂上 B 招牌交卷'],
+      mul2: ['1. 不断乘2抓走整数', '2. 触发收枪铁律停手', '3. 从上往下顺序拼接 + B']
+    };
 
-      const len = state.digits.length;
+    function getStepNames() {
+      if (state.tab === 'slice') {
+        return state.parsedData?.subMode === 'targetToBin'
+          ? STEP_LABELS.slice_targetToBin
+          : STEP_LABELS.slice_binToTarget;
+      }
+      if (state.tab === 'fracSeat') {
+        return state.parsedData?.subMode === 'octFrac'
+          ? STEP_LABELS.fracSeat_octFrac
+          : STEP_LABELS.fracSeat_binFrac;
+      }
+      return STEP_LABELS[state.tab] || [];
+    }
 
-      if (step === 0) {
-        buildStageDOM();
-        narrationBox.innerHTML = `准备就绪！当前目标：<span class="mono font-extrabold text-[#00f0ff]">${state.rawInput}</span>。点击 <span class="text-[#ff2a55] font-bold">「自动播放动画」</span> 或 <span class="text-[#00f0ff] font-bold">「单步拆解」</span> 开始！`;
+    function renderStepPills() {
+      const labels = getStepNames();
+      stepPills.innerHTML = labels.map((lbl, i) => {
+        const sNum = i + 1;
+        const isActive = state.step === sNum;
+        const isDone = state.step > sNum;
+        let cls = 'bg-slate-900/90 border-slate-800 text-slate-500';
+        if (isActive) cls = 'bg-[#ff2a55] border-[#ff2a55] text-white shadow-md shadow-[#ff2a55]/30 scale-105';
+        else if (isDone) cls = 'bg-[#00e5ff]/15 border-[#00e5ff]/50 text-[#00e5ff]';
+        return `<button data-goto="${sNum}" class="step-pill-btn px-2.5 py-1.5 rounded-lg border text-xs font-extrabold transition ${cls}">${lbl}</button>`;
+      }).join('');
+
+      document.querySelectorAll('.step-pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopAutoPlay();
+          state.step = Number(btn.dataset.goto);
+          renderStage();
+          triggerStepAudio();
+        });
+      });
+
+      stepCounterBadge.textContent = `STEP ${state.step} / ${state.maxSteps}`;
+    }
+
+    // Trigger contextual rhythm/SFX matching the current step
+    function triggerStepAudio() {
+      const d = state.parsedData;
+      if (!d || state.step === 0) return;
+
+      // Final step on every weapon triggers Victory Jackpot Flourish
+      if (state.step === state.maxSteps) {
+        GrooveAudio.playJackpot();
         return;
       }
 
-      // 确保基础 DOM 存在（如果用户直接跳步）
-      if (!document.getElementById('card-inner-0')) {
-        buildStageDOM();
-      }
-
-      // STEP 1: 踢掉招牌 H
-      if (step >= 1) {
-        const suffixEl = document.getElementById('suffix-card');
-        if (suffixEl && !suffixEl.classList.contains('suffix-sliced')) {
-          suffixEl.classList.add('suffix-sliced');
+      if (state.tab === 'slice') {
+        if (d.subMode === 'binToTarget') {
+          if (state.step === 3) GrooveAudio.playSlice();
+          else if (state.step === 4) GrooveAudio.playRatchet(d.intGroups.length + d.fracGroups.length, true);
+          else GrooveAudio.playCoinStep(state.step);
+        } else {
+          if (state.step === 2) GrooveAudio.playSlice();
+          else GrooveAudio.playCoinStep(state.step);
         }
-        if (step === 1) {
-          narrationBox.innerHTML = state.hasSuffixH
-            ? `<span class="text-[#ff2a55] font-extrabold">【第 1 步：踢掉招牌 H】</span> 末尾的 <span class="mono font-bold text-amber-400">H</span> 只是“十六进制身份证”，不参与计算，一刀劈飞！只留下前面的 <span class="mono font-bold text-white">${state.digits.join(' , ')}</span>。`
-            : `<span class="text-[#ff2a55] font-extrabold">【第 1 步：确认本体】</span> 你输入的数字没有带尾巴 <span class="mono font-bold">H</span>，直接进入下一步拆解！`;
-        }
-      }
-
-      // STEP 2: 字母变数字（3D 翻牌）
-      if (step >= 2) {
-        let letterNotes = [];
-        state.digits.forEach((char, idx) => {
-          const cardInner = document.getElementById(`card-inner-${idx}`);
-          if (cardInner && !cardInner.classList.contains('flipped')) {
-            // 错开一点时间翻牌更有打击感
-            const t = setTimeout(() => {
-              cardInner.classList.add('flipped');
+      } else if (state.tab === 'intWeight') {
+        if (state.step === 2) GrooveAudio.playSlice();
+        else if (state.step === 3 || state.step === 4) GrooveAudio.playRatchet(d.cols.length, true);
+        else GrooveAudio.playCoinStep(state.step);
+      } else if (state.tab === 'fracSeat') {
+        const evalStep = d.subMode === 'octFrac' ? 3 : 2;
+        if (state.step === evalStep) {
+          // Staggered seat lock ('0') vs coin payout ('1') rhythm!
+          d.seats.forEach((s, idx) => {
+            setTimeout(() => {
+              if (s.bit === '1') GrooveAudio.playCoinStep(idx);
+              else GrooveAudio.playSeatLock();
             }, idx * 140);
-            state.timers.push(t);
-          }
-          if (isNaN(Number(char))) {
-            letterNotes.push(`<span class="mono font-bold text-[#ff2a55]">${char} → ${HEX_MAP[char]}</span>`);
-          }
-        });
-
-        if (step === 2) {
-          const detail = letterNotes.length > 0
-            ? `把字母还原成真实大小：${letterNotes.join('，')}，普通数字保持不变。`
-            : `这一串里没有 A~F 字母，所有数字保持原样！`;
-          narrationBox.innerHTML = `<span class="text-[#00f0ff] font-extrabold">【第 2 步：字母变数字】</span> ${detail}`;
+          });
+        } else {
+          GrooveAudio.playCoinStep(state.step);
         }
+      } else if (state.tab === 'div2') {
+        if (state.step === 1) GrooveAudio.playRatchet(d.rows.length, false);
+        else if (state.step === 2) GrooveAudio.playReverseWhoosh();
+        else GrooveAudio.playRatchet(d.rows.length, true);
+      } else if (state.tab === 'mul2') {
+        GrooveAudio.playRatchet(d.rows.length, true);
       }
+    }
 
-      // STEP 3: 从右往左发倍率
-      if (step >= 3) {
-        // 从最右边（idx = len - 1）开始往左逐个砸落倍率
-        for (let r = 0; r < len; r++) {
-          const idx = len - 1 - r;
-          const weight = Math.pow(16, r);
-          const wEl = document.getElementById(`weight-${idx}`);
-          if (wEl && !wEl.dataset.activated) {
-            const t = setTimeout(() => {
-              wEl.dataset.activated = 'true';
-              wEl.className = 'h-10 sm:h-11 px-3 rounded-xl border-2 border-[#00f0ff] bg-[#00f0ff]/15 flex flex-col items-center justify-center weight-slam shadow-md shadow-[#00f0ff]/20';
-              wEl.innerHTML = `
-                <span class="text-[10px] mono text-[#00f0ff]">16<sup>${r}</sup> 位权</span>
-                <span class="text-xs sm:text-sm mono font-extrabold text-white">× ${weight}</span>
-              `;
-            }, r * 260);
-            state.timers.push(t);
-          }
-        }
+    // ==========================================
+    // 5. STAGE VISUAL RENDERERS FOR ALL 5 TABS
+    // ==========================================
+    function renderStage() {
+      renderStepPills();
+      jackpotBox.classList.add('hidden');
+      const d = state.parsedData;
+      if (!d) return;
 
-        if (step === 3) {
-          narrationBox.innerHTML = `<span class="text-[#00f0ff] font-extrabold">【第 3 步：从右往左发倍率】</span> 盯紧顺序！永远从<span class="text-amber-400 font-bold">最右边</span>开始发倍率：第1个乘 <span class="mono font-bold text-white">1</span>，往左走一位乘 <span class="mono font-bold text-white">16</span>（再往左乘 <span class="mono font-bold text-white">256</span>）。`;
-        }
-      }
+      // ------------------------------------------
+      // TAB 1: 切刀分组法
+      // ------------------------------------------
+      if (state.tab === 'slice') {
+        if (d.subMode === 'binToTarget') {
+          const weights = d.groupSize === 3 ? ['4', '2', '1'] : ['8', '4', '2', '1'];
 
-      // STEP 4: 乘完相加出最终结果
-      if (step >= 4) {
-        let terms = [];
-        let products = [];
-        let total = 0;
-
-        state.digits.forEach((char, idx) => {
-          const powerFromRight = len - 1 - idx;
-          const weight = Math.pow(16, powerFromRight);
-          const decVal = HEX_MAP[char];
-          const prod = decVal * weight;
-          total += prod;
-
-          terms.push(`(${decVal} × ${weight})`);
-          products.push(prod);
-
-          const pEl = document.getElementById(`prod-${idx}`);
-          if (pEl) {
-            const t = setTimeout(() => {
-              pEl.classList.remove('opacity-0');
-              pEl.classList.add('pop-in', 'border-[#ffd700]/60', 'bg-slate-900');
-            }, idx * 180);
-            state.timers.push(t);
-          }
-        });
-
-        const eqTimer = setTimeout(() => {
-          const sumLine = products.length > 1 ? ` = ${products.join(' + ')}` : '';
-          equationStage.innerHTML = `
-            <div class="pop-in flex flex-col items-center gap-3 w-full">
-              <div class="text-xs sm:text-sm mono text-slate-300 bg-slate-900/90 px-4 py-2 rounded-xl border border-slate-700 text-center">
-                ${terms.join(' + ')}${sumLine}
+          if (state.step === 0) {
+            narratorText.innerHTML = `靶子 <span class="font-mono-code font-bold text-[#00e5ff]">${d.rawDisplay}</span> 已装填！每 <span class="font-bold text-[#ffb703]">${d.groupSize} 位</span> 切一刀，头顶架 <span class="font-mono-code font-bold text-[#ff2a55]">${weights.join('-')}</span>。点「▶ 自动播放动画」或「⏭ 下一步」开切！`;
+            stageContent.innerHTML = `
+              <div class="text-center anim-pop">
+                <div class="text-xs font-mono-code text-slate-400 mb-2">待切割二进制串</div>
+                <div class="inline-flex items-center gap-1.5 px-5 py-4 rounded-2xl bg-[#0b0d13] border-2 border-slate-700 font-mono-code text-2xl sm:text-4xl font-black text-white tracking-widest">
+                  ${d.rawDisplay}
+                </div>
               </div>
-              <div class="px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-500/20 via-yellow-500/20 to-amber-500/20 border-2 glow-gold flex items-center gap-3">
-                <span class="text-xs sm:text-sm font-extrabold text-amber-300 uppercase tracking-wider">最终十进制结果：</span>
-                <span class="text-3xl sm:text-4xl mono font-extrabold text-[#ffd700]">${total}</span>
-                <span class="text-xs mono text-amber-200/80">(或 ${total}D)</span>
+            `;
+            return;
+          }
+
+          if (state.step === 1) {
+            narratorText.innerHTML = `<strong>第 1 步：</strong>先一脚踢掉末尾的 <span class="font-mono-code text-[#ffb703] font-bold">B</span> 招牌！${d.fracRaw ? '看到小数点了吗？<span class="text-[#00e5ff] font-bold">以小数点为界</span>，左边整数往左凑，右边小数往右凑！' : '没有小数点，直接从最右边往左数！'}`;
+            stageContent.innerHTML = `
+              <div class="flex flex-wrap items-center justify-center gap-2 anim-pop">
+                <div class="flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-slate-900 border border-[#00e5ff]/50">
+                  ${d.intRaw.split('').map(b => `<span class="w-9 h-11 sm:w-11 sm:h-14 rounded-xl bg-[#0b0d13] border border-slate-700 flex items-center justify-center font-mono-code text-xl sm:text-2xl font-black text-white">${b}</span>`).join('')}
+                </div>
+                ${d.fracRaw ? `
+                  <div class="w-6 h-12 flex items-end justify-center font-mono-code text-3xl font-black text-[#ffb703] pb-1">.</div>
+                  <div class="flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-slate-900 border border-[#00e5ff]/50">
+                    ${d.fracRaw.split('').map(b => `<span class="w-9 h-11 sm:w-11 sm:h-14 rounded-xl bg-[#0b0d13] border border-slate-700 flex items-center justify-center font-mono-code text-xl sm:text-2xl font-black text-white">${b}</span>`).join('')}
+                  </div>
+                ` : ''}
+                <span class="px-2.5 py-1 rounded-lg bg-[#ff2a55]/20 border border-[#ff2a55]/40 text-xs font-mono-code text-[#ff2a55] line-through">B 已踢掉</span>
+              </div>
+            `;
+            return;
+          }
+
+          if (state.step === 2) {
+            const padNote = (d.intPadCount === 0 && d.fracPadCount === 0)
+              ? '位数刚刚好整除，连补 0 都省了！'
+              : `${d.intPadCount > 0 ? `整数不够 ${d.groupSize} 的倍数，<strong>最左边</strong>补了 <span class="text-[#ffb703] font-bold">${d.intPadCount} 个 0</span>；` : ''}${d.fracPadCount > 0 ? `小数不够 ${d.groupSize} 的倍数，<strong>最右边</strong>补了 <span class="text-[#ffb703] font-bold">${d.fracPadCount} 个 0</span>！` : ''}`;
+            narratorText.innerHTML = `<strong>第 2 步（补 0 凑整）：</strong>${padNote}`;
+
+            const intCells = d.intPadded.split('').map((b, idx) => {
+              const isPad = idx < d.intPadCount;
+              return `<div class="flex flex-col items-center gap-1">
+                <span class="w-9 h-11 sm:w-11 sm:h-14 rounded-xl ${isPad ? 'bg-[#ffb703]/20 border-2 border-[#ffb703] text-[#ffb703] anim-pop' : 'bg-[#0b0d13] border border-slate-700 text-white'} flex items-center justify-center font-mono-code text-xl sm:text-2xl font-black">${b}</span>
+                <span class="text-[10px] font-bold ${isPad ? 'text-[#ffb703]' : 'text-transparent'}">左补0</span>
+              </div>`;
+            }).join('');
+
+            const fracCells = d.fracPadded ? d.fracPadded.split('').map((b, idx) => {
+              const isPad = idx >= d.fracRaw.length;
+              return `<div class="flex flex-col items-center gap-1">
+                <span class="w-9 h-11 sm:w-11 sm:h-14 rounded-xl ${isPad ? 'bg-[#ffb703]/20 border-2 border-[#ffb703] text-[#ffb703] anim-pop' : 'bg-[#0b0d13] border border-slate-700 text-white'} flex items-center justify-center font-mono-code text-xl sm:text-2xl font-black">${b}</span>
+                <span class="text-[10px] font-bold ${isPad ? 'text-[#ffb703]' : 'text-transparent'}">右补0</span>
+              </div>`;
+            }).join('') : '';
+
+            stageContent.innerHTML = `
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center gap-1.5">${intCells}</div>
+                ${d.fracPadded ? `<div class="font-mono-code text-3xl font-black text-[#ffb703] pb-4">.</div><div class="flex items-center gap-1.5">${fracCells}</div>` : ''}
+              </div>
+            `;
+            return;
+          }
+
+          // Steps 3, 4, 5: Sliced Groups
+          const renderGroupCard = (g, idx) => {
+            const bitCols = g.bits.map((b, bIdx) => {
+              const w = weights[bIdx];
+              const lit = b === '1';
+              return `
+                <div class="flex flex-col items-center gap-1">
+                  ${state.step >= 3 ? `<span class="text-[11px] font-mono-code font-extrabold px-1.5 py-0.5 rounded ${lit ? 'bg-[#00e5ff] text-slate-950' : 'bg-slate-800 text-slate-500'} anim-slide-down">${w}</span>` : ''}
+                  <span class="w-8 h-10 sm:w-10 sm:h-12 rounded-lg flex items-center justify-center font-mono-code text-lg sm:text-xl font-black ${lit ? 'bg-slate-800 text-white border border-[#00e5ff]/60' : 'bg-[#0b0d13] text-slate-500 border border-slate-800'}">${b}</span>
+                </div>
+              `;
+            }).join('');
+
+            let bottomBadge = '';
+            if (state.step === 4) {
+              bottomBadge = g.isFlipped
+                ? `<div class="mt-2.5 px-2.5 py-1 rounded-lg bg-[#ff2a55] text-white font-mono-code text-xs sm:text-sm font-black anim-flip">${g.val} → ${g.char}</div>`
+                : `<div class="mt-2.5 px-2.5 py-1 rounded-lg bg-[#00e5ff]/20 border border-[#00e5ff]/60 text-[#00e5ff] font-mono-code text-xs sm:text-sm font-black anim-pop">= ${g.char}</div>`;
+            } else if (state.step >= 5) {
+              bottomBadge = `<div class="mt-2.5 px-3 py-1 rounded-lg bg-[#ffb703] text-slate-950 font-mono-code text-sm sm:text-base font-black anim-pop">${g.char}</div>`;
+            }
+
+            return `
+              <div class="relative bg-[#0b0d13] border-2 ${state.step >= 4 ? 'border-[#00e5ff]/60' : 'border-slate-700'} rounded-2xl p-2.5 sm:p-3 flex flex-col items-center shadow-lg anim-pop">
+                <div class="flex items-center gap-1.5">${bitCols}</div>
+                ${bottomBadge}
+              </div>
+            `;
+          };
+
+          const intHtml = d.intGroups.map((g, i) =>
+            (i > 0 ? `<div class="w-1 h-20 bg-gradient-to-b from-[#ff2a55] to-[#00e5ff] rounded-full anim-slice"></div>` : '') + renderGroupCard(g, i)
+          ).join('');
+
+          const fracHtml = d.fracGroups.length ? (
+            `<div class="font-mono-code text-3xl font-black text-[#ffb703] px-1">.</div>` +
+            d.fracGroups.map((g, i) =>
+              (i > 0 ? `<div class="w-1 h-20 bg-gradient-to-b from-[#ff2a55] to-[#00e5ff] rounded-full anim-slice"></div>` : '') + renderGroupCard(g, i)
+            ).join('')
+          ) : '';
+
+          stageContent.innerHTML = `<div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">${intHtml}${fracHtml}</div>`;
+
+          if (state.step === 3) {
+            narratorText.innerHTML = `<strong>第 3 步（落刀切开 + 架位权）：</strong>红蓝刀光落下！每组 ${d.groupSize} 位死死分开，头顶亮起 <span class="font-mono-code text-[#00e5ff] font-bold">${weights.join('-')}</span>，只算 <span class="text-white font-bold">1</span> 头顶的数字！`;
+          } else if (state.step === 4) {
+            const hasHexFlip = [...d.intGroups, ...d.fracGroups].some(g => g.isFlipped);
+            narratorText.innerHTML = `<strong>第 4 步（小组结账）：</strong>把每组亮灯的位权加起来！${hasHexFlip ? '<span class="text-[#ff2a55] font-bold">注意看！出现 10~15 的组直接 3D 翻牌变成 A~F！</span>' : '所有小组都在 0~9 之间，直接出数字！'}`;
+          } else if (state.step === 5) {
+            narratorText.innerHTML = `<strong>第 5 步（锁死招牌）：</strong>把每组得数按顺序拼起来，尾巴死死焊上 <span class="font-mono-code font-bold text-[#ffb703]">${d.targetSuffix}</span>，一刀毙命！`;
+            jackpotBox.classList.remove('hidden');
+            jackpotDesc.textContent = `${d.rawDisplay} 切割完成`;
+            jackpotValue.textContent = d.finalStr;
+          }
+          return;
+        } else {
+          // targetToBin (Octal/Hex -> Binary)
+          const weights = d.bitLen === 3 ? ['4', '2', '1'] : ['8', '4', '2', '1'];
+          if (state.step === 0) {
+            narratorText.innerHTML = `把 <span class="font-mono-code font-bold text-[#00e5ff]">${d.rawDisplay}</span> 还原成二进制！口诀：<span class="font-bold text-[#ffb703]">1 位拆 ${d.bitLen} 位</span>，用 <span class="font-mono-code font-bold text-[#ff2a55]">${weights.join('-')}</span> 凑数！`;
+            stageContent.innerHTML = `<div class="px-6 py-4 rounded-2xl bg-[#0b0d13] border-2 border-slate-700 font-mono-code text-3xl sm:text-4xl font-black text-white anim-pop">${d.rawDisplay}</div>`;
+            return;
+          }
+
+          if (state.step === 1) {
+            narratorText.innerHTML = `<strong>第 1 步：</strong>踢掉末尾招牌 <span class="font-mono-code text-[#ffb703] font-bold">${d.suffix}</span>，把 <span class="text-[#ff2a55] font-bold">A~F 字母还原成 10~15</span>！`;
+            stageContent.innerHTML = `
+              <div class="flex flex-wrap items-center justify-center gap-3 anim-pop">
+                ${d.items.map(it => `
+                  <div class="px-5 py-4 rounded-2xl bg-[#0b0d13] border-2 ${it.isLetter ? 'border-[#ff2a55]' : 'border-slate-700'} flex flex-col items-center">
+                    <span class="font-mono-code text-2xl sm:text-3xl font-black text-white">${it.char}</span>
+                    ${it.isLetter ? `<span class="mt-1 px-2 py-0.5 rounded bg-[#ff2a55] text-white font-mono-code text-xs font-black anim-flip">= ${it.val}</span>` : `<span class="mt-1 text-xs font-mono-code text-slate-400">数字 ${it.val}</span>`}
+                  </div>
+                `).join('')}
+              </div>
+            `;
+            return;
+          }
+
+          // Step 2 & 3
+          stageContent.innerHTML = `
+            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+              ${d.items.map(it => `
+                <div class="bg-[#0b0d13] border-2 border-[#00e5ff]/60 rounded-2xl p-3 flex flex-col items-center anim-pop">
+                  <div class="text-sm font-mono-code font-black text-[#ffb703] mb-2">${it.char} (${it.val})</div>
+                  <div class="flex items-center gap-1.5">
+                    ${it.bits.map((b, idx) => `
+                      <div class="flex flex-col items-center gap-1">
+                        <span class="text-[10px] font-mono-code font-bold px-1.5 py-0.5 rounded ${b === '1' ? 'bg-[#00e5ff] text-slate-950' : 'bg-slate-800 text-slate-500'}">${weights[idx]}</span>
+                        <span class="w-8 h-10 rounded-lg flex items-center justify-center font-mono-code text-lg font-black ${b === '1' ? 'bg-slate-800 text-white border border-[#00e5ff]' : 'bg-slate-950 text-slate-500 border border-slate-800'}">${b}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+
+          if (state.step === 2) {
+            narratorText.innerHTML = `<strong>第 2 步（凑 ${weights.join('-')}）：</strong>每个数字独立拆成 <span class="font-bold text-[#00e5ff]">${d.bitLen} 位</span>！凑到的位置填 <span class="text-white font-bold">1</span>，没用到的填 <span class="text-slate-400 font-bold">0</span>（不够 ${d.bitLen} 位前面补 0）。`;
+          } else {
+            narratorText.innerHTML = `<strong>第 3 步（拼接 + 挂 B）：</strong>把所有二进制串连成一排（最前面多余的 0 可去掉），尾巴挂上 <span class="font-mono-code text-[#ffb703] font-bold">B</span>！`;
+            jackpotBox.classList.remove('hidden');
+            jackpotDesc.textContent = `${d.rawDisplay} 拆位还原完成`;
+            jackpotValue.textContent = d.finalStr;
+          }
+          return;
+        }
+      }
+
+      // ------------------------------------------
+      // TAB 2: 整数位权展开
+      // ------------------------------------------
+      if (state.tab === 'intWeight') {
+        if (state.step === 0) {
+          narratorText.innerHTML = `准备拆解 ${d.base} 进制整数 <span class="font-mono-code font-bold text-[#00e5ff]">${d.rawDisplay}</span>！记住口诀：<span class="font-bold text-[#ffb703]">踢尾巴 → 字母变数 → 从右往左发倍率 → 乘完相加</span>！`;
+          stageContent.innerHTML = `<div class="px-6 py-4 rounded-2xl bg-[#0b0d13] border-2 border-slate-700 font-mono-code text-3xl sm:text-4xl font-black text-white anim-pop">${d.rawDisplay}</div>`;
+          return;
+        }
+
+        const cardsHtml = d.cols.map((col, idx) => {
+          const rightOrder = d.cols.length - idx; // 1 = rightmost
+          const showFlipped = state.step >= 2 && col.isLetter;
+          const showWeight = state.step >= 3;
+          const showProd = state.step >= 4;
+
+          return `
+            <div class="flex flex-col items-center gap-2 bg-[#0b0d13] border-2 ${showWeight ? 'border-[#00e5ff]/60' : 'border-slate-700'} rounded-2xl p-3 sm:p-4 min-w-[78px] sm:min-w-[92px] anim-pop">
+              <span class="text-[10px] font-mono-code text-slate-400">右数第 ${rightOrder} 位</span>
+              <div class="w-12 h-14 sm:w-14 sm:h-16 rounded-xl ${showFlipped ? 'bg-[#ff2a55] text-white anim-flip' : 'bg-slate-900 text-white border border-slate-700'} flex flex-col items-center justify-center font-mono-code">
+                <span class="text-xl sm:text-2xl font-black">${state.step >= 2 ? col.decVal : col.char}</span>
+                ${showFlipped ? `<span class="text-[10px] font-bold opacity-90">原 ${col.char}</span>` : ''}
+              </div>
+              ${showWeight ? `
+                <div class="px-2.5 py-1 rounded-lg bg-[#00e5ff]/20 border border-[#00e5ff]/60 text-[#00e5ff] font-mono-code text-xs sm:text-sm font-black anim-slide-down">
+                  × ${col.weight}
+                </div>
+              ` : `<div class="h-7"></div>`}
+              ${showProd ? `
+                <div class="w-full text-center pt-1.5 border-t border-slate-800 font-mono-code text-sm sm:text-base font-black text-[#ffb703] anim-pop">
+                  = ${col.product}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        stageContent.innerHTML = `
+          <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">${cardsHtml}</div>
+          ${state.step === 5 ? `
+            <div class="mt-4 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono-code text-sm sm:text-base text-slate-200 anim-pop">
+              结账算式：${d.cols.map(c => c.product).join(' + ')} = <span class="text-[#ffb703] font-black text-lg">${d.total}</span>
+            </div>
+          ` : ''}
+        `;
+
+        if (state.step === 1) {
+          narratorText.innerHTML = `<strong>第 1 步（踢掉尾巴）：</strong>先把末尾的进制身份证 <span class="font-mono-code text-[#ffb703] font-bold">${d.suffix}</span> 踢走，把前面 ${d.cols.length} 位排排站！`;
+        } else if (state.step === 2) {
+          const hasLetters = d.cols.some(c => c.isLetter);
+          narratorText.innerHTML = `<strong>第 2 步（字母变数字）：</strong>${hasLetters ? '把 <span class="text-[#ff2a55] font-bold">A~F 翻牌还原成 10~15</span>，普通数字保持原样！' : '这里全是纯数字，直接进入发倍率环节！'}`;
+        } else if (state.step === 3) {
+          narratorText.innerHTML = `<strong>第 3 步（从右往左发倍率）：</strong>最右边永远乘 <span class="font-mono-code text-[#00e5ff] font-bold">1</span>，每往左走一格就多乘一个 <span class="font-mono-code text-[#00e5ff] font-bold">${d.base}</span>（×1, ×${d.base}, ×${d.base * d.base}...）！`;
+        } else if (state.step === 4) {
+          narratorText.innerHTML = `<strong>第 4 步（上下相乘）：</strong>每个坑位自己跟自己头顶的倍率相乘，算出每一列的身价！`;
+        } else if (state.step === 5) {
+          narratorText.innerHTML = `<strong>第 5 步（全部相加）：</strong>把所有列算出来的数字加在一块，直接得出十进制结果 <span class="font-mono-code text-[#ffb703] font-black">${d.total}</span>！`;
+          jackpotBox.classList.remove('hidden');
+          jackpotDesc.textContent = `${d.rawDisplay} 转换为十进制`;
+          jackpotValue.textContent = `${d.total} (或 ${d.total}D)`;
+        }
+        return;
+      }
+
+      // ------------------------------------------
+      // TAB 3: 小数砍半占座法
+      // ------------------------------------------
+      if (state.tab === 'fracSeat') {
+        if (state.step === 0) {
+          narratorText.innerHTML = `电影院固定价目表已就位：<span class="font-mono-code text-[#00e5ff] font-bold">0.5 → 0.25 → 0.125 → 0.0625</span>！记住：<span class="text-[#ffb703] font-bold">0 是占座不掏钱，座位死死焊在地板上绝不能删！</span>`;
+          stageContent.innerHTML = `<div class="px-6 py-4 rounded-2xl bg-[#0b0d13] border-2 border-slate-700 font-mono-code text-3xl sm:text-4xl font-black text-white anim-pop">${d.rawDisplay}</div>`;
+          return;
+        }
+
+        // Octal Step 1: 421 Expansion
+        if (d.subMode === 'octFrac' && state.step === 1) {
+          narratorText.innerHTML = `<strong>第 1 步（4-2-1 黄金中转站）：</strong>先把八进制小数每一位拆成 <span class="text-[#00e5ff] font-bold">3 位二进制</span>，变成纯二进制小数再进电影院入座！`;
+          stageContent.innerHTML = `
+            <div class="flex items-center justify-center gap-2 sm:gap-3 anim-pop">
+              <div class="font-mono-code text-3xl font-black text-[#ffb703]">0 .</div>
+              ${d.octDigits.map(o => `
+                <div class="bg-[#0b0d13] border-2 border-[#00e5ff]/60 rounded-2xl p-3 flex flex-col items-center">
+                  <span class="font-mono-code text-xl font-black text-white mb-2">${o.char}</span>
+                  <div class="flex gap-1">
+                    ${o.bits.map((b, i) => `
+                      <div class="flex flex-col items-center">
+                        <span class="text-[10px] font-mono-code text-slate-400">${['4','2','1'][i]}</span>
+                        <span class="w-7 h-9 rounded bg-slate-800 border border-slate-700 flex items-center justify-center font-mono-code font-black ${b === '1' ? 'text-[#00e5ff]' : 'text-slate-500'}">${b}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+          return;
+        }
+
+        const evalStep = d.subMode === 'octFrac' ? 3 : 2;
+        const sumStep = d.subMode === 'octFrac' ? 4 : 3;
+
+        const seatsHtml = d.seats.map(s => {
+          const isOne = s.bit === '1';
+          const isEval = state.step >= evalStep;
+          let cardBorder = 'border-slate-700 bg-[#0b0d13]';
+          let statusTag = `<span class="text-[10px] font-mono-code text-slate-400">第 ${s.seatNum} 座</span>`;
+
+          if (isEval) {
+            if (isOne) {
+              cardBorder = 'border-emerald-400 bg-emerald-950/30 shadow-lg shadow-emerald-500/20';
+              statusTag = `<span class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-black text-[10px]">掏钱 +${s.valStr}</span>`;
+            } else {
+              cardBorder = 'border-[#ff2a55]/70 bg-[#ff2a55]/10';
+              statusTag = `<span class="px-2 py-0.5 rounded bg-[#ff2a55]/25 border border-[#ff2a55]/50 text-[#ff8fa3] font-black text-[10px]">🔒 占座不掏钱</span>`;
+            }
+          }
+
+          return `
+            <div class="flex flex-col items-center gap-1.5 border-2 ${cardBorder} rounded-2xl p-2.5 sm:p-3 min-w-[84px] sm:min-w-[96px] anim-pop">
+              ${statusTag}
+              <div class="text-xs font-mono-code font-extrabold text-[#00e5ff]">${s.valStr}</div>
+              <div class="text-[10px] font-mono-code text-slate-500">(1/${s.denom})</div>
+              <div class="w-10 h-11 rounded-xl flex items-center justify-center font-mono-code text-xl font-black ${isEval ? (isOne ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-slate-500 border border-[#ff2a55]/40') : 'bg-slate-800 text-white'}">
+                ${s.bit}
               </div>
             </div>
           `;
-        }, len * 180 + 150);
-        state.timers.push(eqTimer);
+        }).join('');
 
-        narrationBox.innerHTML = `<span class="text-[#ffd700] font-extrabold">【第 4 步：乘完相加通关！】</span> 每列上下相乘，再把所有结果加起来，直接得出十进制答案 <span class="mono font-extrabold text-[#ffd700] text-lg">${total}</span>！是不是比“除二取余”简单一百倍？`;
-      }
-    }
+        const payingSeats = d.seats.filter(s => s.bit === '1');
 
-    // 装填新数字
-    function loadNewHex(inputStr) {
-      clearAllTimers();
-      const parsed = parseHexInput(inputStr);
-      if (!parsed) {
-        errorBanner.classList.remove('hidden');
-        return false;
-      }
-      errorBanner.classList.add('hidden');
-      state.rawInput = parsed.raw;
-      state.digits = parsed.digits;
-      state.hasSuffixH = parsed.hasSuffixH;
-      hexInput.value = parsed.raw;
+        stageContent.innerHTML = `
+          <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+            <div class="font-mono-code text-3xl font-black text-[#ffb703] pr-1">0 .</div>
+            ${seatsHtml}
+          </div>
+          ${state.step >= sumStep ? `
+            <div class="mt-4 bg-[#0b0d13] border border-slate-700 rounded-2xl px-4 py-3 font-mono-code text-xs sm:text-sm text-slate-200 anim-pop">
+              <div class="text-slate-400 mb-1">只算亮绿灯的座位（对齐小数点相加）：</div>
+              <div class="font-bold text-emerald-400">
+                ${payingSeats.length ? payingSeats.map(s => s.valStr).join(' + ') : '0'} = <span class="text-[#ffb703] text-base sm:text-lg font-black">${d.total}</span>
+                <span class="text-slate-400 text-xs ml-2">(分数形式: ${d.fractionStr})</span>
+              </div>
+            </div>
+          ` : ''}
+        `;
 
-      updateRefTable();
-      renderStep(0);
-      return true;
-    }
-
-    // 自动播放四步完整动画
-    function startAutoPlay() {
-      if (state.isPlaying) return;
-      if (state.currentStep >= 4) {
-        renderStep(0);
-      }
-      state.isPlaying = true;
-      autoPlayBtn.innerHTML = '<span>⚡ 正在演示...</span>';
-
-      const startFrom = state.currentStep;
-      const delays = [0, 1200, 2600, 4200]; // 每步间隔时间
-      let stepIdx = 0;
-
-      for (let s = startFrom + 1; s <= 4; s++) {
-        const t = setTimeout(() => {
-          renderStep(s);
-          if (s === 4) {
-            state.isPlaying = false;
-            autoPlayBtn.innerHTML = '<span>↻ 重新播放</span>';
-          }
-        }, delays[stepIdx]);
-        state.timers.push(t);
-        stepIdx++;
-      }
-    }
-
-    // 事件绑定
-    presetBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (loadNewHex(btn.dataset.val)) {
-          startAutoPlay();
+        if (state.step < evalStep) {
+          narratorText.innerHTML = `<strong>按顺序入座：</strong>把每一位按顺序塞进固定价目表座位里，哪怕坐着 <span class="text-[#ff2a55] font-bold">0</span> 也得占一个坑位！`;
+        } else if (state.step === evalStep) {
+          narratorText.innerHTML = `<strong>验票算账：</strong>坐着 <span class="text-emerald-400 font-bold">1</span> 的绿灯座位掏出头顶价钱；坐着 <span class="text-[#ff2a55] font-bold">0</span> 的红灯座位<span class="underline">死死压住牌子不掏钱，但椅子绝对不能拆</span>！`;
+        } else {
+          narratorText.innerHTML = `<strong>对齐小数点相加：</strong>把所有掏钱的座位价钱对齐小数点加起来，得出 <span class="font-mono-code text-[#ffb703] font-black">${d.total}</span>（对应黑板老师通分写的分数就是 <span class="font-mono-code text-[#00e5ff]">${d.fractionStr}</span>）！`;
+          jackpotBox.classList.remove('hidden');
+          jackpotDesc.textContent = `${d.rawDisplay} 小数转换完成`;
+          jackpotValue.textContent = `${d.total} (分数 ${d.fractionStr})`;
         }
+        return;
+      }
+
+      // ------------------------------------------
+      // TAB 4: 除二取余倒序
+      // ------------------------------------------
+      if (state.tab === 'div2') {
+        if (state.step === 0) {
+          narratorText.innerHTML = `十进制整数 <span class="font-mono-code font-bold text-[#00e5ff]">${d.original}</span> 转二进制！口诀：<span class="font-bold text-[#ffb703]">一路除以 2 直到商变成 0，然后从下往上倒序抄余数</span>！`;
+          stageContent.innerHTML = `<div class="px-6 py-4 rounded-2xl bg-[#0b0d13] border-2 border-slate-700 font-mono-code text-3xl sm:text-4xl font-black text-white anim-pop">${d.original}</div>`;
+          return;
+        }
+
+        const ladderHtml = d.rows.map((r, idx) => `
+          <div class="flex items-center justify-between gap-3 sm:gap-5 px-4 py-2 rounded-xl bg-[#0b0d13] border border-slate-800 font-mono-code text-xs sm:text-sm anim-slide-down" style="animation-delay: ${idx * 70}ms">
+            <span class="text-slate-400 w-16">第 ${idx + 1} 刀</span>
+            <span class="text-white font-bold">${r.dividend} ÷ 2 = <span class="text-[#00e5ff]">${r.quotient}</span></span>
+            <span class="px-2.5 py-0.5 rounded-lg ${state.step >= 2 ? 'bg-[#ffb703] text-slate-950 font-black scale-105' : 'bg-[#ff2a55]/20 text-[#ff2a55] font-bold'} transition">
+              余 ${r.remainder}
+            </span>
+          </div>
+        `).join('');
+
+        stageContent.innerHTML = `
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4 w-full max-w-xl">
+            <div class="flex flex-col gap-1.5 flex-1 w-full">${ladderHtml}</div>
+            ${state.step >= 2 ? `
+              <div class="flex sm:flex-col items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#ffb703]/15 border border-[#ffb703]/60 text-[#ffb703] anim-pop">
+                <span class="text-2xl font-black">⬆️</span>
+                <span class="text-xs font-black text-center leading-tight">从下往上<br/>倒序抄余数</span>
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        if (state.step === 1) {
+          narratorText.innerHTML = `<strong>第 1 步（短除法除 2 到底）：</strong>一直除以 2，把每次的余数（不是 0 就是 1）甩到最右边，直到商变成 <span class="text-[#00e5ff] font-bold">0</span> 停手！`;
+        } else if (state.step === 2) {
+          narratorText.innerHTML = `<strong>第 2 步（从下往上倒序读）：</strong>看准那个金色大箭头！必须<span class="text-[#ffb703] font-bold">从最底下往上倒着抄</span>：<span class="font-mono-code text-white font-bold">${d.binStr}</span>！`;
+        } else {
+          narratorText.innerHTML = `<strong>第 3 步（挂上 B 招牌）：</strong>倒序抄完立马在屁股后面焊死 <span class="font-mono-code text-[#ffb703] font-bold">B</span>，绝不给阅卷老师扣分的机会！`;
+          jackpotBox.classList.remove('hidden');
+          jackpotDesc.textContent = `十进制 ${d.original} 除二取余完成`;
+          jackpotValue.textContent = d.finalStr;
+        }
+        return;
+      }
+
+      // ------------------------------------------
+      // TAB 5: 乘二取整顺序
+      // ------------------------------------------
+      if (state.tab === 'mul2') {
+        if (state.step === 0) {
+          narratorText.innerHTML = `十进制小数 <span class="font-mono-code font-bold text-[#00e5ff]">${d.original}</span> 转二进制！记住：<span class="font-bold text-white">乘 2 相当于左移一位</span>，每次只拿小数部分继续乘！`;
+          stageContent.innerHTML = `<div class="px-6 py-4 rounded-2xl bg-[#0b0d13] border-2 border-slate-700 font-mono-code text-3xl sm:text-4xl font-black text-white anim-pop">${d.original}</div>`;
+          return;
+        }
+
+        const mulRowsHtml = d.rows.map((r, idx) => {
+          const isLast = idx === d.rows.length - 1;
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[#0b0d13] border ${isLast && state.step >= 2 ? 'border-[#00e5ff]' : 'border-slate-800'} font-mono-code text-xs sm:text-sm anim-slide-down" style="animation-delay: ${idx * 70}ms">
+              <span class="text-white font-bold">${r.inputFrac} × 2 = <span class="text-[#00e5ff]">${r.product}</span></span>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg ${state.step >= 3 ? 'bg-[#ffb703] text-slate-950 font-black' : 'bg-emerald-500/20 text-emerald-400 font-bold'}">
+                  抓整数 ${r.intPart}
+                </span>
+                <span class="text-slate-400 text-xs">剩 ${r.remFrac === 0 ? '.0 归零!' : r.remFrac}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        stageContent.innerHTML = `
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4 w-full max-w-2xl">
+            <div class="flex flex-col gap-1.5 flex-1 w-full">${mulRowsHtml}</div>
+            ${state.step >= 3 ? `
+              <div class="flex sm:flex-col items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#ffb703]/15 border border-[#ffb703]/60 text-[#ffb703] anim-pop">
+                <span class="text-2xl font-black">⬇️</span>
+                <span class="text-xs font-black text-center leading-tight">从上往下<br/>顺序抄整数</span>
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        if (state.step === 1) {
+          narratorText.innerHTML = `<strong>第 1 步（乘 2 抓整数）：</strong>每次乘 2，把小数点左边的<span class="text-emerald-400 font-bold">整数部分（0 或 1）抓出来</span>，剩下的纯小数继续往下乘！`;
+        } else if (state.step === 2) {
+          const stopReason = d.hitZero
+            ? `触发【收枪铁律一】：小数部分已经变成 <span class="text-[#00e5ff] font-bold">.0 归零</span>，立马收枪走人，多算一步都算输！`
+            : `触发【收枪铁律二】：这种算不尽的怪胎已经算够题目要求的 <span class="text-[#ffb703] font-bold">${d.targetBits} 位小数</span>，立即停手！`;
+          narratorText.innerHTML = `<strong>第 2 步（收枪铁律）：</strong>${stopReason}`;
+        } else {
+          narratorText.innerHTML = `<strong>第 3 步（从上往下顺序读 + B）：</strong>跟除法相反，乘法必须<span class="text-[#ffb703] font-bold">从上往下顺着抄</span>在 <span class="font-mono-code text-white">0.</span> 后面，挂上 <span class="font-mono-code text-[#ffb703] font-bold">B</span> 招牌！`;
+          jackpotBox.classList.remove('hidden');
+          jackpotDesc.textContent = `${d.original} 乘二取整完成`;
+          jackpotValue.textContent = d.finalStr;
+        }
+      }
+    }
+
+    // ==========================================
+    // 6. TAB & MODE SWITCHING + EVENT BINDINGS
+    // ==========================================
+    function switchTab(tabId) {
+      stopAutoPlay();
+      state.tab = tabId;
+      GrooveAudio.updateGrooveHUD(tabId);
+      const cfg = WEAPON_CONFIG[tabId];
+      stageTitle.textContent = cfg.title;
+      stageFormulaHint.textContent = cfg.formula;
+
+      // Update Tab button styling
+      tabBtns.forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.className = 'tab-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-black border border-[#ff2a55] bg-[#ff2a55]/20 text-white shadow-md shadow-[#ff2a55]/20 transition flex items-center gap-1.5';
+        } else {
+          btn.className = 'tab-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border border-slate-800 bg-[#0b0d13] text-slate-400 hover:text-white hover:border-slate-600 transition flex items-center gap-1.5';
+        }
+      });
+
+      // Precision selector visibility
+      if (tabId === 'mul2') {
+        precisionBox.classList.remove('hidden');
+        precisionBox.classList.add('flex');
+      } else {
+        precisionBox.classList.add('hidden');
+        precisionBox.classList.remove('flex');
+      }
+
+      // Render Mode pills
+      modeSelectorRow.innerHTML = cfg.modes.map((m, idx) => `
+        <button data-mode="${m.id}" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-extrabold border transition ${idx === 0 ? 'bg-[#00e5ff]/20 border-[#00e5ff] text-[#00e5ff]' : 'bg-[#0b0d13] border-slate-700 text-slate-400 hover:text-white'}">
+          ${m.label}
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchMode(btn.dataset.mode));
+      });
+
+      switchMode(cfg.modes[0].id);
+    }
+
+    function switchMode(modeId) {
+      stopAutoPlay();
+      state.mode = modeId;
+      const cfg = WEAPON_CONFIG[state.tab];
+      const modeObj = cfg.modes.find(m => m.id === modeId) || cfg.modes[0];
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        if (btn.dataset.mode === modeId) {
+          btn.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-extrabold border bg-[#00e5ff]/20 border-[#00e5ff] text-[#00e5ff] transition';
+        } else {
+          btn.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-extrabold border bg-[#0b0d13] border-slate-700 text-slate-400 hover:text-white transition';
+        }
+      });
+
+      presetRow.innerHTML = modeObj.presets.map(p => `
+        <button data-preset="${p}" class="preset-btn px-2.5 py-1.5 rounded-lg bg-[#0b0d13] hover:bg-slate-800 border border-slate-700 font-mono-code text-xs font-bold text-slate-200 transition active:scale-95">
+          ${p}
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopAutoPlay();
+          customInput.value = btn.dataset.preset;
+          if (parseAndValidate()) {
+            state.step = 0;
+            renderStage();
+          }
+        });
+      });
+
+      customInput.value = modeObj.defaultVal;
+      if (parseAndValidate()) {
+        state.step = 0;
+        renderStage();
+      }
+    }
+
+    // Event Listeners
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        GrooveAudio.playBlip(580);
+        switchTab(btn.dataset.tab);
       });
     });
 
-    applyBtn.addEventListener('click', () => {
-      if (loadNewHex(hexInput.value)) {
-        startAutoPlay();
+    loadInputBtn.addEventListener('click', () => {
+      stopAutoPlay();
+      if (parseAndValidate()) {
+        GrooveAudio.playBlip(680);
+        state.step = 0;
+        renderStage();
       }
     });
 
-    hexInput.addEventListener('keydown', (e) => {
+    customInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
-        if (loadNewHex(hexInput.value)) {
-          startAutoPlay();
+        stopAutoPlay();
+        if (parseAndValidate()) {
+          GrooveAudio.playBlip(680);
+          state.step = 0;
+          renderStage();
         }
+      }
+    });
+
+    precisionSelect.addEventListener('change', () => {
+      stopAutoPlay();
+      if (parseAndValidate()) {
+        GrooveAudio.playBlip(620);
+        state.step = 0;
+        renderStage();
+      }
+    });
+
+    stepNextBtn.addEventListener('click', () => {
+      stopAutoPlay();
+      if (!parseAndValidate()) return;
+      if (state.step < state.maxSteps) {
+        state.step++;
+      } else {
+        state.step = 1;
+      }
+      renderStage();
+      triggerStepAudio();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      stopAutoPlay();
+      if (parseAndValidate()) {
+        GrooveAudio.playBlip(420);
+        state.step = 0;
+        renderStage();
       }
     });
 
     autoPlayBtn.addEventListener('click', () => {
-      if (loadNewHex(hexInput.value)) {
-        startAutoPlay();
+      if (state.autoTimer) {
+        stopAutoPlay();
+        return;
       }
-    });
-
-    nextStepBtn.addEventListener('click', () => {
-      clearAllTimers();
-      if (state.currentStep < 4) {
-        renderStep(state.currentStep + 1);
-      } else {
-        renderStep(0);
+      if (!parseAndValidate()) return;
+      if (state.step >= state.maxSteps) {
+        state.step = 0;
+        renderStage();
       }
+      GrooveAudio.startBeat();
+      autoPlayBtn.innerHTML = '<span>⏸ 暂停演示</span>';
+      state.autoTimer = setInterval(() => {
+        if (state.step < state.maxSteps) {
+          state.step++;
+          renderStage();
+          triggerStepAudio();
+        } else {
+          stopAutoPlay();
+        }
+      }, 1440);
     });
 
-    resetBtn.addEventListener('click', () => {
-      clearAllTimers();
-      renderStep(0);
+    // Sound & Groove Beat Toggles
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const beatToggleBtn = document.getElementById('beatToggleBtn');
+
+    soundToggleBtn.addEventListener('click', () => {
+      const on = GrooveAudio.toggleSound();
+      soundToggleBtn.textContent = on ? '🔊 音效: 开' : '🔇 音效: 关';
+      soundToggleBtn.className = on
+        ? 'px-2.5 py-1 rounded-lg bg-[#00e5ff]/20 border border-[#00e5ff]/60 text-[#00e5ff] text-xs font-black transition active:scale-95'
+        : 'px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 text-xs font-black transition active:scale-95';
     });
 
-    // 页面加载完成后初始化默认靶子 1FH
+    beatToggleBtn.addEventListener('click', () => {
+      const on = GrooveAudio.toggleBeat();
+      beatToggleBtn.textContent = on ? '🥁 律动节拍: 开' : '🥁 律动节拍: 关';
+      beatToggleBtn.className = on
+        ? 'px-2.5 py-1 rounded-lg bg-[#ff2a55]/20 border border-[#ff2a55]/60 text-[#ff8fa3] text-xs font-black transition active:scale-95'
+        : 'px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 text-xs font-black transition active:scale-95';
+      if (on && state.autoTimer) GrooveAudio.startBeat();
+    });
+
+    // Toggle Anti-Mistake Rules Bar
+    const toggleRulesBtn = document.getElementById('toggleRulesBtn');
+    const antiMistakeBar = document.getElementById('antiMistakeBar');
+    const rulesChevron = document.getElementById('rulesChevron');
+    toggleRulesBtn.addEventListener('click', () => {
+      GrooveAudio.playBlip(520);
+      const hidden = antiMistakeBar.classList.toggle('hidden');
+      rulesChevron.textContent = hidden ? '▼' : '▲';
+    });
+
+    // Boot up!
     window.addEventListener('DOMContentLoaded', () => {
-      loadNewHex('1FH');
+      switchTab('slice');
     });
   </script>
 </body>
