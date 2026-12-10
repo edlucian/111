@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>思维星图 · Mind Constellation</title>
+    <script type="module" crossorigin src="./assets/index-DqbD6lgu.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-fiw1gjNl.css">
+  </head>
+  <body style="background:#0B0C10;margin:0;overflow:hidden;">
+    <div id="app">
+      <canvas id="constellation-canvas"></canvas>
+
+      <!-- Top-Left: Generative Art Title & Galaxy Legend -->
+      <header class="hud-panel hud-top-left" aria-label="思维星图控制与星系图例">
+        <div class="brand-stripe" aria-hidden="true">
+          <span style="background:var(--ga-orange)"></span>
+          <span style="background:var(--ga-pink)"></span>
+          <span style="background:var(--ga-blue)"></span>
+          <span style="background:var(--ga-gold)"></span>
+        </div>
+        <div class="brand-head">
+          <div class="brand-kicker">021 · GENERATIVE CONSTELLATION</div>
+          <h1 class="brand-title">思维星图</h1>
+        </div>
+        <div class="galaxy-grid" id="galaxy-legend" role="list" aria-label="八大星系"></div>
+      </header>
+
+      <!-- Top-Right: Telemetry (Nodes, Edges, FPS, Perf Mode) -->
+      <aside class="hud-panel hud-top-right" aria-label="实时性能监控">
+        <div class="telemetry-row">
+          <div class="stat-cell">
+            <span class="stat-label">NODES</span>
+            <span class="stat-value" id="stat-nodes">800</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">EDGES</span>
+            <span class="stat-value" id="stat-edges">0</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">FPS</span>
+            <span class="stat-value stat-fps" id="stat-fps">60</span>
+          </div>
+        </div>
+        <div class="telemetry-meta">
+          <span class="perf-badge" id="perf-badge">性能模式 · 发光/颗粒已关闭</span>
+          <span class="field-badge" id="field-badge">引力场 1.00×</span>
+        </div>
+      </aside>
+
+      <!-- Selected Node Inspector (Bottom-Left above bar when active) -->
+      <section class="hud-panel node-inspector" id="node-inspector" aria-live="polite" hidden>
+        <div class="inspector-header">
+          <span class="inspector-dot" id="inspector-dot"></span>
+          <span class="inspector-galaxy" id="inspector-galaxy"></span>
+          <button class="inspector-close" id="inspector-close" type="button" title="取消选中 (Esc)">×</button>
+        </div>
+        <div class="inspector-title-row">
+          <h2 class="inspector-title" id="inspector-title"></h2>
+          <span class="inspector-degree" id="inspector-degree"></span>
+        </div>
+        <div class="inspector-neighbors" id="inspector-neighbors"></div>
+      </section>
+
+      <!-- Bottom Bar: Interactive Hints & Quick Presets -->
+      <footer class="hud-panel hud-bottom">
+        <div class="hints-row">
+          <span><b>悬停</b> 引力牵引</span>
+          <span><b>拖拽</b> 拉伸回弹</span>
+          <span><b>右键</b> 排斥爆裂</span>
+          <span><b>双击</b> 居中聚焦</span>
+          <span><b>滚轮</b> 缩放调场</span>
+        </div>
+        <div class="actions-row">
+          <div class="preset-group" role="group" aria-label="节点规模切换">
+            <button type="button" class="pill-btn" data-nodes="300">300 全效</button>
+            <button type="button" class="pill-btn is-active" data-nodes="800">800 节点</button>
+            <button type="button" class="pill-btn" data-nodes="1200">1200</button>
+          </div>
+          <button type="button" class="pill-btn accent-btn" id="btn-explode" title="从中心爆裂重组">爆裂重组</button>
+          <button type="button" class="pill-btn" id="btn-reset-view" title="视角归位">视角归位</button>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
