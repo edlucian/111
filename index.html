@@ -1,115 +1,1674 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex, nofollow">
-<title>我的动画小站</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: #101418;
-    color: #e8ecf1;
-    min-height: 100vh;
-    padding: 48px 20px;
-  }
-  .wrap { max-width: 880px; margin: 0 auto; }
-  h1 { font-size: 28px; font-weight: 700; letter-spacing: 1px; }
-  .sub { color: #8b98a5; margin-top: 8px; font-size: 14px; }
-  section { margin-top: 44px; }
-  .zone-title {
-    font-size: 20px; font-weight: 700;
-    display: flex; align-items: center; gap: 10px;
-  }
-  .zone-title::after {
-    content: ""; flex: 1; height: 1px; background: #2a343f;
-  }
-  .zone-sub { color: #5d6b78; font-size: 13px; margin-top: 6px; }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 18px;
-    margin-top: 20px;
-  }
-  .card {
-    display: block;
-    background: #1a2129;
-    border: 1px solid #2a343f;
-    border-radius: 14px;
-    padding: 22px;
-    text-decoration: none;
-    color: inherit;
-    transition: transform .15s ease, border-color .15s ease;
-  }
-  .card:hover { transform: translateY(-3px); border-color: #4a9eda; }
-  .card .emoji { font-size: 40px; }
-  .card h3 { font-size: 18px; margin-top: 14px; }
-  .card p { color: #8b98a5; font-size: 13px; margin-top: 6px; line-height: 1.6; }
-  .card .meta {
-    margin-top: 14px; padding-top: 12px; border-top: 1px solid #232c35;
-    font-size: 12px; color: #7d8b99; line-height: 1.9;
-  }
-  .card .tag {
-    display: inline-block; font-size: 12px;
-    color: #4a9eda; border: 1px solid #2c4a63; border-radius: 999px; padding: 2px 10px;
-  }
-  .empty {
-    border: 1px dashed #2a343f; border-radius: 14px; padding: 22px;
-    color: #5d6b78; font-size: 14px; display: flex; align-items: center; justify-content: center;
-    min-height: 120px; text-align: center; line-height: 1.7;
-  }
-  footer { margin-top: 56px; color: #48545f; font-size: 12px; text-align: center; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>我的AI作品小站 · 3D 交互展台与作品归档</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F5F3EE',
+            paperLight: '#FAF9F6',
+            stone: '#ECE8DF',
+            hairline: '#DFD9CE',
+            ink: '#1A1917',
+            muted: '#6E6A63',
+            terracotta: '#C85A32',
+            terracottaHover: '#B24D28',
+            terracottaTint: '#FDF4F0',
+            sage: '#2D6A4F',
+            sageTint: '#EEF5F1',
+            slateBlue: '#355C7D',
+            slateTint: '#EFF4F8'
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --ease-editorial: cubic-bezier(0.2, 0, 0, 1);
+      --cube-size: 270px;
+      --cube-half: 135px;
+    }
+
+    @media (min-width: 640px) {
+      :root {
+        --cube-size: 310px;
+        --cube-half: 155px;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: #F5F3EE;
+      color: #1A1917;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: #F5F3EE;
+      color: #1A1917;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Subtle architectural dot grid background */
+    .paper-grid {
+      background-image: radial-gradient(#D5CEC2 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* 3D Cube Stage & Faces */
+    .cube-scene {
+      width: var(--cube-size);
+      height: var(--cube-size);
+      perspective: 1100px;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .cube-rig {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .cube-face {
+      position: absolute;
+      inset: 0;
+      width: var(--cube-size);
+      height: var(--cube-size);
+      background: #FAF9F6;
+      border: 1px solid #D6CFC2;
+      border-radius: 14px;
+      overflow: hidden;
+      backface-visibility: hidden;
+      contain: layout paint;
+    }
+
+    .face-front  { transform: rotateY(0deg) translateZ(var(--cube-half)); }
+    .face-right  { transform: rotateY(90deg) translateZ(var(--cube-half)); }
+    .face-back   { transform: rotateY(180deg) translateZ(var(--cube-half)); }
+    .face-left   { transform: rotateY(-90deg) translateZ(var(--cube-half)); }
+    .face-top    { transform: rotateX(90deg) translateZ(var(--cube-half)); }
+    .face-bottom { transform: rotateX(-90deg) translateZ(var(--cube-half)); }
+
+    .face-shade {
+      position: absolute;
+      inset: 0;
+      background: #1A1917;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 80ms linear;
+    }
+
+    .btn-editorial {
+      transition: background-color 160ms var(--ease-editorial),
+                  border-color 160ms var(--ease-editorial),
+                  color 160ms var(--ease-editorial),
+                  transform 120ms var(--ease-editorial);
+    }
+
+    .btn-editorial:active {
+      transform: scale(0.97);
+    }
+
+    .archive-card {
+      transition: transform 200ms var(--ease-editorial),
+                  border-color 200ms var(--ease-editorial),
+                  box-shadow 200ms var(--ease-editorial);
+    }
+
+    .archive-card:hover {
+      transform: translateY(-2px);
+      border-color: #B8B0A2;
+      box-shadow: 0 14px 28px -14px rgba(26, 25, 23, 0.14);
+    }
+  </style>
 </head>
-<body>
-<div class="wrap">
-  <h1>🎬 我的动画小站</h1>
-  <p class="sub">放我做的代码动画，按出自哪个 AI 分区，没事自己翻出来玩。</p>
+<body class="min-h-screen paper-grid text-ink selection:bg-terracottaTint selection:text-terracotta">
 
-  <section>
-    <div class="zone-title">🟣 Muse 做的</div>
-    <p class="zone-sub">Suzuki 经手的作品都在这儿。</p>
-    <div class="grid">
-      <a class="card" href="pelican.html">
-        <div class="emoji">🚲</div>
-        <h3>鹈鹕骑自行车</h3>
-        <p>Three.js 3D 交互动画：一只鹈鹕蹬着自行车，可以拖动旋转、缩放看它骑行。</p>
-        <div class="meta">
-          📅 制作日期：2026-12-04<br>
-          🏷️ 来源：Muse · <span class="tag">3D · 可交互</span>
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-hairline">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-sm bg-terracotta shrink-0"></span>
+        <a href="#" class="font-semibold text-sm sm:text-base tracking-tight text-ink truncate">
+          我的AI作品小站
+        </a>
+        <span class="hidden sm:inline-block font-mono text-[11px] px-2 py-0.5 rounded bg-paperLight border border-hairline text-muted">
+          AI STUDIO · 2026
+        </span>
+      </div>
+
+      <!-- Mobile Quick Controls -->
+      <div class="flex md:hidden items-center gap-2">
+        <button
+          type="button"
+          onclick="toggleCubeAutoRotate()"
+          class="cube-autorotate-btn px-2.5 py-1.5 rounded border border-ink/30 bg-paperLight text-ink font-mono text-[11px]"
+        >
+          自转: 开
+        </button>
+        <a href="#archive" class="px-2.5 py-1.5 rounded border border-hairline bg-paperLight text-ink text-xs font-medium">
+          浏览归档 ↓
+        </a>
+      </div>
+
+      <!-- Desktop Navigation & Telemetry -->
+      <nav class="hidden md:flex items-center gap-6 text-xs font-medium text-muted">
+        <a href="#stage" class="hover:text-ink transition-colors">3D 立方体展台</a>
+        <a href="#archive" class="hover:text-ink transition-colors">作品档案馆</a>
+        <button
+          type="button"
+          onclick="openSnippetModal()"
+          class="btn-editorial px-3 py-1.5 rounded-md bg-ink text-paperLight hover:bg-ink/90 font-medium"
+        >
+          + 接入新网页 / 视频 / 图片代码
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section: 3D Cube Showcase Stage -->
+  <section id="stage" class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-12 sm:pt-12 sm:pb-16 border-b border-hairline">
+    <!-- Editorial Intro Header -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
+      <div class="space-y-2 max-w-2xl">
+        <div class="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-terracotta">
+          <span>MULTIMODAL AI PORTFOLIO</span>
+          <span>·</span>
+          <span>交互网页 · 持续归档中</span>
         </div>
-      </a>
-      <div class="empty">新作品往这里加<br>（做好一个，加一个）</div>
-    </div>
-  </section>
+        <h1 class="text-2xl sm:text-4xl font-bold tracking-tight text-ink leading-tight">
+          探索人机协同的交互实验与生成式影像
+        </h1>
+        <p class="text-sm sm:text-base text-muted leading-relaxed">
+          收录我用 AI 做的交互网页作品，按出自哪个 AI 分区归档。拖动中央 3D 展台切换封面，或在下方档案馆浏览，点卡片就能打开完整作品。
+        </p>
+      </div>
 
-  <section>
-    <div class="zone-title">🔵 Gemini 做的</div>
-    <p class="zone-sub">谷歌 Gemini 出的作品放这区。</p>
-    <div class="grid">
-      <a class="card" href="hex-breaker.html">
-        <div class="emoji">⚔️</div>
-        <h3>恶魔猎人·全套进制转换演示器</h3>
-        <p>恶魔猎人主题的全套进制转换动态演示器：各进制互转一步步拆开演示，武器库式全覆盖，学进制转换正好用得上。（2026-12-09 替换原 HEX BREAKER）</p>
-        <div class="meta">
-          📅 制作日期：2026-12-09<br>
-          🏷️ 来源：Gemini · <span class="tag">交互演示</span>
+      <div class="flex items-center gap-2 self-start md:self-end">
+        <button
+          type="button"
+          onclick="openSnippetModal()"
+          class="md:hidden btn-editorial px-3.5 py-2 rounded-lg bg-ink text-paperLight text-xs font-medium"
+        >
+          + 添加新作品代码
+        </button>
+      </div>
+    </div>
+
+    <!-- 3-Column Stage Layout: Left Controls | Center 3D Cube | Right Index Rail -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+
+      <!-- Left Column: Steady Rotation Controls & Stage Telemetry -->
+      <div class="hidden lg:flex lg:col-span-3 flex-col justify-center space-y-4 text-xs text-muted">
+        <div class="p-4 rounded-xl bg-paperLight border border-hairline space-y-3">
+          <div class="font-mono uppercase tracking-wider text-[11px] text-ink font-semibold">
+            3D 展台操控说明
+          </div>
+          <p class="leading-relaxed text-muted">
+            立方体默认保持平稳匀速自转，按住鼠标或手指拖动可 360° 自由旋转观察任意一面；点击当前正面可打开作品预览。
+          </p>
+          <div class="pt-1 flex flex-wrap items-center gap-2 font-mono text-[11px]">
+            <button
+              type="button"
+              onclick="toggleCubeAutoRotate()"
+              class="cube-autorotate-btn btn-editorial px-3 py-1.5 rounded-md bg-paper border border-ink/30 hover:border-ink text-ink font-medium"
+            >
+              平稳自转: 开
+            </button>
+            <button
+              type="button"
+              onclick="resetCubeOrientation()"
+              class="btn-editorial px-3 py-1.5 rounded-md bg-paper border border-hairline hover:border-ink text-muted hover:text-ink"
+            >
+              回正角度
+            </button>
+          </div>
         </div>
-      </a>
-      <div class="empty">新作品往这里加<br>（做好一个，加一个）</div>
+
+        <div class="px-1 flex items-center justify-between font-mono text-[11px] text-muted tabular-nums">
+          <span>当前展面</span>
+          <span id="stage-active-badge" class="text-terracotta font-semibold">01 / 02 · 交互网页</span>
+        </div>
+      </div>
+
+      <!-- Center Column: Interactive 3D Cube with Architectural Viewfinder Brackets -->
+      <div class="lg:col-span-5 flex flex-col items-center justify-center py-4 sm:py-6">
+        <div class="relative p-6 sm:p-8 flex items-center justify-center">
+          <!-- Viewfinder Corner Brackets -->
+          <span class="pointer-events-none absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-ink/30 rounded-tl"></span>
+          <span class="pointer-events-none absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-ink/30 rounded-tr"></span>
+          <span class="pointer-events-none absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-ink/30 rounded-bl"></span>
+          <span class="pointer-events-none absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-ink/30 rounded-br"></span>
+
+          <!-- Interactive 3D Cube Scene -->
+          <div id="cube-hover-zone" class="cube-scene cursor-grab active:cursor-grabbing" aria-label="3D 交互作品立方体">
+            <div id="cube-rig" class="cube-rig">
+
+              <!-- Face 0: Front (01 · 鹈鹕骑自行车) -->
+              <div class="cube-face face-front flex flex-col" data-face-idx="0">
+                <div class="px-3 py-2 border-b border-hairline bg-paperLight flex items-center justify-between text-[11px] font-mono">
+                  <span class="text-terracotta font-semibold">01 · 交互网页</span>
+                  <span class="text-muted">MUSE</span>
+                </div>
+                <div class="relative flex-1 bg-paper">
+                  <canvas id="cube-canvas-0" class="w-full h-full block"></canvas>
+                </div>
+                <div class="px-3 py-2 border-t border-hairline bg-paperLight flex items-center justify-between">
+                  <span class="text-xs font-semibold text-ink truncate">鹈鹕骑自行车 · 物理模拟</span>
+                  <span class="font-mono text-[10px] text-terracotta shrink-0">点击预览 ↗</span>
+                </div>
+                <div class="face-shade" data-shade-idx="0"></div>
+              </div>
+
+              <!-- Face 1: Right (02 · 恶魔猎人进制转换器) -->
+              <div class="cube-face face-right flex flex-col" data-face-idx="1">
+                <div class="px-3 py-2 border-b border-hairline bg-paperLight flex items-center justify-between text-[11px] font-mono">
+                  <span class="text-terracotta font-semibold">02 · 交互网页</span>
+                  <span class="text-muted">GEMINI</span>
+                </div>
+                <div class="relative flex-1 bg-ink">
+                  <canvas id="cube-canvas-1" class="w-full h-full block"></canvas>
+                </div>
+                <div class="px-3 py-2 border-t border-hairline bg-paperLight flex items-center justify-between">
+                  <span class="text-xs font-semibold text-ink truncate">恶魔猎人 · 进制转换实验室</span>
+                  <span class="font-mono text-[10px] text-terracotta shrink-0">点击预览 ↗</span>
+                </div>
+                <div class="face-shade" data-shade-idx="1"></div>
+              </div>
+
+              <!-- Face 2: Back (豆包专区 · 待上架) -->
+              <div class="cube-face face-back flex flex-col" data-face-idx="2">
+                <div class="px-3 py-2 border-b border-hairline bg-paperLight flex items-center justify-between text-[11px] font-mono">
+                  <span class="text-sage font-semibold">豆包专区</span>
+                  <span class="text-muted">DOUBAO</span>
+                </div>
+                <div class="relative flex-1 bg-stone flex flex-col items-center justify-center p-6 text-center">
+                  <div class="font-semibold text-sm text-ink">豆包做的作品放这儿</div>
+                  <div class="font-mono text-[10px] text-muted mt-2 leading-relaxed">还没有作品<br/>做好一个，加一个</div>
+                </div>
+                <div class="px-3 py-2 border-t border-hairline bg-paperLight flex items-center justify-between">
+                  <span class="text-xs font-semibold text-ink truncate">豆包 · 待上架</span>
+                  <span class="font-mono text-[10px] text-muted shrink-0">COMING SOON</span>
+                </div>
+                <div class="face-shade" data-shade-idx="2"></div>
+              </div>
+
+              <!-- Face 3: Left (关于本站) -->
+              <div class="cube-face face-left flex flex-col" data-face-idx="3">
+                <div class="px-3 py-2 border-b border-hairline bg-paperLight flex items-center justify-between text-[11px] font-mono">
+                  <span class="text-terracotta font-semibold">关于本站</span>
+                  <span class="text-muted">ABOUT</span>
+                </div>
+                <div class="relative flex-1 bg-stone flex flex-col items-center justify-center p-6 text-center">
+                  <div class="font-semibold text-sm text-ink">放我做的代码动画</div>
+                  <div class="font-mono text-[10px] text-muted mt-2 leading-relaxed">按出自哪个 AI 分区<br/>没事自己翻出来玩</div>
+                </div>
+                <div class="px-3 py-2 border-t border-hairline bg-paperLight flex items-center justify-between">
+                  <span class="text-xs font-semibold text-ink truncate">我的AI作品小站</span>
+                  <span class="font-mono text-[10px] text-muted shrink-0">EST. 2026-12</span>
+                </div>
+                <div class="face-shade" data-shade-idx="3"></div>
+              </div>
+
+              <!-- Face 4: Top Cap -->
+              <div class="cube-face face-top flex flex-col items-center justify-center p-6 text-center bg-stone">
+                <div class="w-10 h-10 rounded-lg border border-hairline bg-paperLight flex items-center justify-center font-mono text-xs font-bold text-terracotta mb-2">
+                  AI
+                </div>
+                <div class="font-semibold text-sm text-ink">我的AI作品小站</div>
+                <div class="font-mono text-[10px] text-muted mt-1">WEB · VIDEO · IMAGE ARCHIVE</div>
+                <div class="face-shade" data-shade-idx="4"></div>
+              </div>
+
+              <!-- Face 5: Bottom Cap -->
+              <div class="cube-face face-bottom flex flex-col items-center justify-center p-6 text-center bg-stone">
+                <div class="font-mono text-xs text-muted">360° KINETIC STAGE</div>
+                <div class="font-mono text-[10px] text-muted/80 mt-1">DESIGNED FOR AI CREATORS</div>
+                <div class="face-shade" data-shade-idx="5"></div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtle Ground Contact Shadow (Rock-steady, no bouncing) -->
+        <div class="w-44 h-3 rounded-full bg-ink/10 blur-md mt-2"></div>
+      </div>
+
+      <!-- Right Column: Featured Index Rail (Syncs with Cube Rotation) -->
+      <div class="lg:col-span-4 space-y-2.5">
+        <div class="flex items-center justify-between px-1 mb-1">
+          <span class="font-mono text-[11px] uppercase tracking-wider text-muted">精选展台目录 (点击定位面)</span>
+          <button
+            type="button"
+            onclick="resetCubeOrientation()"
+            class="lg:hidden font-mono text-[11px] text-terracotta underline underline-offset-2"
+          >
+            回正立方体
+          </button>
+        </div>
+
+        <div id="stage-index-list" class="space-y-2">
+          <!-- Populated dynamically from PROJECTS -->
+        </div>
+      </div>
+
     </div>
   </section>
 
-  <section>
-    <div class="zone-title">🟢 豆包做的</div>
-    <p class="zone-sub">豆包出的作品放这区。</p>
-    <div class="grid">
-      <div class="empty">还没有作品<br>（把文件发我，我贴好标签放进来）</div>
-    </div>
-  </section>
+  <!-- Main Multimodal Archive Section -->
+  <main id="archive" class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-8">
+    <!-- Section Header & Dual Filters -->
+    <div class="flex flex-col gap-5 border-b border-hairline pb-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-ink">
+            全部作品档案馆
+          </h2>
+          <p class="text-xs sm:text-sm text-muted mt-1">
+            支持按「媒介形态」与「AI 引擎」双重筛选，点击卡片可预览，点「打开作品」进入完整页面。
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="openSnippetModal()"
+          class="btn-editorial self-start sm:self-auto px-3.5 py-2 rounded-lg border border-terracotta bg-terracottaTint text-terracotta hover:bg-terracotta hover:text-paperLight text-xs font-semibold"
+        >
+          + 接入新网页 / 视频 / 图片代码
+        </button>
+      </div>
 
-  <footer>edlucian.github.io/111</footer>
-</div>
+      <!-- Dual Filter Bars -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Medium Filter -->
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="按媒介形态筛选">
+          <span class="text-[11px] font-mono text-muted mr-1">媒介:</span>
+          <button type="button" data-medium="all" class="medium-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-ink text-paperLight">
+            全部媒介
+          </button>
+          <button type="button" data-medium="web" class="medium-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-paperLight border border-hairline text-muted hover:text-ink">
+            交互网页
+          </button>
+        </div>
+
+        <!-- Engine Filter -->
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="按制作引擎筛选">
+          <span class="text-[11px] font-mono text-muted mr-1">引擎:</span>
+          <button type="button" data-engine="all" class="engine-filter-btn px-2.5 py-1 rounded-md text-xs font-mono bg-stone text-ink border border-ink/20">
+            ALL
+          </button>
+          <button type="button" data-engine="Muse" class="engine-filter-btn px-2.5 py-1 rounded-md text-xs font-mono bg-paperLight text-muted border border-hairline hover:text-ink">
+            Muse
+          </button>
+          <button type="button" data-engine="Gemini" class="engine-filter-btn px-2.5 py-1 rounded-md text-xs font-mono bg-paperLight text-muted border border-hairline hover:text-ink">
+            Gemini
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Responsive Archive Cards Grid -->
+    <div id="archive-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- Rendered dynamically via JS -->
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-hairline bg-paperLight/70">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-sm bg-terracotta"></span>
+        <span class="font-semibold text-ink">我的AI作品小站</span>
+        <span>· 个人多模态 AI 创作归档</span>
+      </div>
+      <div class="font-mono text-[11px]">
+        HTML5 · CSS 3D · CANVAS PROCEDURAL ENGINE
+      </div>
+    </div>
+  </footer>
+
+  <!-- Multimodal Lightbox Preview Modal -->
+  <div id="preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/60 backdrop-blur-xs">
+    <div class="bg-paperLight border border-hairline rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 border-b border-hairline flex items-center justify-between gap-3 bg-paper">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="modal-medium-badge" class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-terracottaTint text-terracotta">
+            交互网页
+          </span>
+          <h3 id="modal-title" class="font-bold text-sm sm:text-base text-ink truncate">
+            作品标题
+          </h3>
+        </div>
+        <button
+          type="button"
+          onclick="closePreviewModal()"
+          class="px-2.5 py-1 rounded-md border border-hairline bg-paperLight hover:bg-stone text-xs font-mono text-ink"
+        >
+          关闭 ✕
+        </button>
+      </div>
+
+      <!-- Modal Media Viewport -->
+      <div id="modal-media-stage" class="relative w-full aspect-video bg-ink flex items-center justify-center overflow-hidden">
+        <!-- Populated dynamically with live canvas, <video>, or <img> -->
+      </div>
+
+      <!-- Modal Metadata & Prompt Drawer -->
+      <div class="p-5 space-y-3 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted font-mono">
+          <span id="modal-engine-date">引擎: Muse · 2026-12</span>
+          <span id="modal-media-path" class="text-ink/70">内置实时演染组件</span>
+        </div>
+        <div>
+          <a id="modal-open-link" href="#" class="hidden px-3.5 py-2 rounded-lg bg-terracotta text-paperLight text-xs font-semibold btn-editorial inline-block">打开完整作品 ↗</a>
+        </div>
+        <p id="modal-desc" class="text-sm text-ink leading-relaxed">
+          作品简介说明
+        </p>
+        <div id="modal-prompt-box" class="p-3 rounded-lg bg-paper border border-hairline space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] uppercase tracking-wider text-muted">AI 提示词 / 技术备注 (Prompt & Notes)</span>
+            <button
+              type="button"
+              onclick="copyModalPrompt()"
+              id="copy-prompt-btn"
+              class="font-mono text-[11px] text-terracotta hover:underline"
+            >
+              复制提示词
+            </button>
+          </div>
+          <p id="modal-prompt-text" class="font-mono text-xs text-ink/90 leading-relaxed break-words">
+            Prompt content
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add New Work / Code Snippet Generator Modal -->
+  <div id="snippet-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/60 backdrop-blur-xs">
+    <div class="bg-paperLight border border-hairline rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+      <div class="px-5 py-3.5 border-b border-hairline flex items-center justify-between bg-paper">
+        <div>
+          <h3 class="font-bold text-sm sm:text-base text-ink">接入新作品（交互网页 / AI 视频 / AI 图像）</h3>
+          <p class="text-xs text-muted mt-0.5">填写信息后可直接加入当前页面体验，或一键复制标准数据结构代码</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeSnippetModal()"
+          class="px-2.5 py-1 rounded-md border border-hairline bg-paperLight hover:bg-stone text-xs font-mono text-ink"
+        >
+          关闭 ✕
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label class="font-semibold text-ink">1. 媒介形态</label>
+            <select id="inp-medium" onchange="updateGeneratedSnippet()" class="w-full px-3 py-2 rounded-lg bg-paper border border-hairline text-ink">
+              <option value="video">AI 生成视频 (.mp4)</option>
+              <option value="image">AI 视觉图像 (.png / .jpg)</option>
+              <option value="web">交互网页应用 (.html)</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-ink">2. 创作 AI 引擎</label>
+            <input id="inp-engine" oninput="updateGeneratedSnippet()" type="text" value="Seedance" class="w-full px-3 py-2 rounded-lg bg-paper border border-hairline text-ink font-mono" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label class="font-semibold text-ink">3. 作品标题</label>
+            <input id="inp-title" oninput="updateGeneratedSnippet()" type="text" value="敦煌飞天 · 粒子流体生成短片" class="w-full px-3 py-2 rounded-lg bg-paper border border-hairline text-ink" />
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-ink">4. 本地文件路径（可选）</label>
+            <input id="inp-src" oninput="updateGeneratedSnippet()" type="text" placeholder="./media/dunhuang-ai.mp4" class="w-full px-3 py-2 rounded-lg bg-paper border border-hairline text-ink font-mono" />
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label class="font-semibold text-ink">5. 作品简介与 AI 提示词 (Prompt)</label>
+          <textarea id="inp-prompt" oninput="updateGeneratedSnippet()" rows="2" class="w-full px-3 py-2 rounded-lg bg-paper border border-hairline text-ink font-mono">Cinematic camera tracking golden silk ribbons morphing into glowing particles, 4k 60fps, volumetric warm lighting</textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button
+            type="button"
+            onclick="addNewProjectToLiveGallery()"
+            class="btn-editorial px-4 py-2 rounded-lg bg-terracotta text-paperLight hover:bg-terracottaHover font-semibold"
+          >
+            立即添加到当前页面预览
+          </button>
+          <button
+            type="button"
+            onclick="copyGeneratedSnippet()"
+            id="copy-snippet-btn"
+            class="btn-editorial px-4 py-2 rounded-lg bg-paper border border-hairline hover:border-ink text-ink font-mono"
+          >
+            复制配置代码片段
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="font-mono text-[11px] text-muted">标准作品对象代码（可直接粘贴进 PROJECTS 数组）：</div>
+          <pre id="generated-snippet-code" class="p-3 rounded-lg bg-ink text-paperLight font-mono text-[11px] overflow-x-auto leading-relaxed"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. MULTIMODAL AI PORTFOLIO DATA STORE
+    // =========================================================================
+    const PROJECTS = [
+      {
+        id: 'pelican-bike',
+        indexLabel: '01',
+        medium: 'web',
+        mediumLabel: '交互网页',
+        engine: 'Muse',
+        date: '2026-12',
+        title: '鹈鹕骑自行车 · 物理模拟',
+        subtitle: 'Three.js 3D 交互动画 · 拖动旋转缩放',
+        description: 'Three.js 3D 交互动画：一只鹈鹕蹬着自行车，可以拖动旋转、缩放看它骑行。制作日期：2026-12-04。',
+        prompt: 'Three.js 3D interactive animation: a pelican riding a bicycle, with orbit controls to rotate and zoom.',
+        targetYaw: 0,
+        rendererKey: 'pelican',
+        mediaSrc: '',
+        page: 'pelican.html'
+      },
+      {
+        id: 'hex-breaker',
+        indexLabel: '02',
+        medium: 'web',
+        mediumLabel: '交互网页',
+        engine: 'Gemini',
+        date: '2026-12',
+        title: '恶魔猎人 · 全套进制转换演示器',
+        subtitle: '全套进制互转 · 一步步拆开演示',
+        description: '恶魔猎人主题的全套进制转换动态演示器：各进制互转一步步拆开演示，武器库式全覆盖，学进制转换正好用得上。制作日期：2026-12-09（替换原 HEX BREAKER）。',
+        prompt: 'Demon-hunter themed base conversion visualizer: step-by-step conversion between binary, octal, decimal and hexadecimal.',
+        targetYaw: -90,
+        rendererKey: 'hexbreaker',
+        mediaSrc: '',
+        page: 'hex-breaker.html'
+      },
+    ];
+
+    // =========================================================================
+    // 2. PROCEDURAL CANVAS ARTWORK RENDERERS (ZERO EXTERNAL URL DEPENDENCIES)
+    // =========================================================================
+
+    // 01: Pelican riding a bicycle with crank-pedal kinematics
+    function renderPelicanArtwork(ctx, w, h, t) {
+      ctx.clearRect(0, 0, w, h);
+
+      // Warm paper sky & distant hill
+      ctx.fillStyle = '#F5F3EE';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = '#EAE4D7';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.72);
+      for (let x = 0; x <= w; x += 20) {
+        const y = h * 0.66 - Math.sin((x + t * 28) * 0.012) * 14;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Road line
+      const groundY = h * 0.78;
+      ctx.strokeStyle = '#1A1917';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(w, groundY);
+      ctx.stroke();
+
+      // Dashed road markers moving left
+      ctx.strokeStyle = '#9A9386';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 8; i++) {
+        const rx = ((i * 60 - t * 90) % (w + 60) + (w + 60)) % (w + 60) - 30;
+        ctx.beginPath();
+        ctx.moveTo(rx, groundY + 10);
+        ctx.lineTo(rx + 22, groundY + 10);
+        ctx.stroke();
+      }
+
+      const cx = w * 0.5;
+      const wheelR = Math.min(w, h) * 0.13;
+      const rearX = cx - wheelR * 1.65;
+      const frontX = cx + wheelR * 1.65;
+      const wheelY = groundY - wheelR;
+      const pedalAngle = t * 4.2;
+
+      // Draw both spoked wheels
+      [rearX, frontX].forEach((wx) => {
+        ctx.strokeStyle = '#1A1917';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(wx, wheelY, wheelR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#8C857B';
+        ctx.lineWidth = 1;
+        for (let s = 0; s < 6; s++) {
+          const ang = pedalAngle + (s * Math.PI) / 3;
+          ctx.beginPath();
+          ctx.moveTo(wx - Math.cos(ang) * wheelR, wheelY - Math.sin(ang) * wheelR);
+          ctx.lineTo(wx + Math.cos(ang) * wheelR, wheelY + Math.sin(ang) * wheelR);
+          ctx.stroke();
+        }
+      });
+
+      // Bicycle frame (Terracotta)
+      const bbX = cx - wheelR * 0.15;
+      const bbY = wheelY + wheelR * 0.08;
+      const seatX = cx - wheelR * 0.65;
+      const seatY = wheelY - wheelR * 1.15;
+      const headX = cx + wheelR * 0.95;
+      const headY = wheelY - wheelR * 1.25;
+
+      ctx.strokeStyle = '#C85A32';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(rearX, wheelY);
+      ctx.lineTo(bbX, bbY);
+      ctx.lineTo(seatX, seatY);
+      ctx.closePath();
+      ctx.moveTo(bbX, bbY);
+      ctx.lineTo(headX, headY);
+      ctx.lineTo(seatX, seatY);
+      ctx.moveTo(headX, headY);
+      ctx.lineTo(frontX, wheelY);
+      ctx.stroke();
+
+      // Pelican body & bobbing head
+      const bob = Math.sin(pedalAngle * 2) * 2.5;
+      const bodyX = seatX - 4;
+      const bodyY = seatY - wheelR * 0.65 + bob;
+
+      // Pelican leg pedaling
+      const crankR = wheelR * 0.36;
+      const pedalX = bbX + Math.cos(pedalAngle) * crankR;
+      const pedalY = bbY + Math.sin(pedalAngle) * crankR;
+      ctx.strokeStyle = '#D98A2B';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(bodyX + 4, bodyY + 10);
+      ctx.lineTo((bodyX + pedalX) * 0.5 + 8, (bodyY + pedalY) * 0.5);
+      ctx.lineTo(pedalX, pedalY);
+      ctx.stroke();
+
+      // Pelican torso
+      ctx.fillStyle = '#FAF9F6';
+      ctx.strokeStyle = '#1A1917';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(bodyX, bodyY, wheelR * 0.62, wheelR * 0.44, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Neck & Head
+      const headPosX = bodyX + wheelR * 0.58;
+      const headPosY = bodyY - wheelR * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(bodyX + 8, bodyY - 6);
+      ctx.quadraticCurveTo(bodyX + 18, bodyY - 22, headPosX, headPosY);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#FAF9F6';
+      ctx.stroke();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#1A1917';
+      ctx.stroke();
+
+      // Iconic Pelican Beak & Pouch
+      ctx.fillStyle = '#E09F3E';
+      ctx.beginPath();
+      ctx.moveTo(headPosX + 4, headPosY - 3);
+      ctx.lineTo(headPosX + wheelR * 1.15, headPosY + 2);
+      ctx.quadraticCurveTo(headPosX + wheelR * 0.65, headPosY + 15, headPosX + 2, headPosY + 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Eye
+      ctx.fillStyle = '#1A1917';
+      ctx.beginPath();
+      ctx.arc(headPosX + 1, headPosY - 2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 02: Hex Breaker Binary/Hexadecimal Lab
+    function renderHexBreakerArtwork(ctx, w, h, t) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#171615';
+      ctx.fillRect(0, 0, w, h);
+
+      const cx = w * 0.5;
+      const cy = h * 0.45;
+      const radius = Math.min(w, h) * 0.25;
+
+      // Rotating Hexadecimal Sigil Ring
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t * 0.35);
+      ctx.strokeStyle = 'rgba(200, 90, 50, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const hexChars = '0123456789ABCDEF';
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < 16; i++) {
+        const ang = (i * Math.PI * 2) / 16;
+        const tx = Math.cos(ang) * (radius + 11);
+        const ty = Math.sin(ang) * (radius + 11);
+        ctx.fillStyle = i % 4 === 0 ? '#C85A32' : '#8C857B';
+        ctx.fillText(hexChars[i], tx, ty);
+      }
+      ctx.restore();
+
+      // Live changing byte value
+      const byteVal = Math.floor((t * 1.4) % 256);
+      const hexStr = '0x' + byteVal.toString(16).toUpperCase().padStart(2, '0');
+
+      ctx.fillStyle = '#FAF9F6';
+      ctx.font = '700 20px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(hexStr, cx, cy);
+
+      // Animated 8-bit register strip at bottom
+      const bitCount = 8;
+      const gap = 4;
+      const boxW = Math.min(22, (w - 40 - gap * 7) / 8);
+      const totalW = boxW * 8 + gap * 7;
+      const startX = (w - totalW) * 0.5;
+      const startY = h * 0.80;
+
+      for (let b = 0; b < bitCount; b++) {
+        const bit = (byteVal >> (7 - b)) & 1;
+        const bx = startX + b * (boxW + gap);
+        ctx.fillStyle = bit ? '#C85A32' : '#262422';
+        ctx.fillRect(bx, startY, boxW, 18);
+        ctx.strokeStyle = bit ? '#E07A55' : '#3A3734';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx, startY, boxW, 18);
+
+        ctx.fillStyle = bit ? '#FAF9F6' : '#7A746C';
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.fillText(String(bit), bx + boxW * 0.5, startY + 9.5);
+      }
+    }
+
+    // 03: AI Generated Video Showcase (Cyber Rain Drift)
+    function renderAiVideoArtwork(ctx, w, h, t) {
+      ctx.clearRect(0, 0, w, h);
+
+      // Deep nocturnal gradient
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#0F172A');
+      grad.addColorStop(0.65, '#1E293B');
+      grad.addColorStop(1, '#090D16');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Perspective vanishing point grid
+      const vpX = w * 0.5 + Math.sin(t * 0.7) * 14;
+      const vpY = h * 0.48;
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 1;
+      for (let i = -5; i <= 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(vpX, vpY);
+        ctx.lineTo(vpX + i * (w * 0.16), h);
+        ctx.stroke();
+      }
+
+      // Moving horizontal road light bars
+      for (let j = 0; j < 6; j++) {
+        const p = ((t * 0.85 + j / 6) % 1);
+        const y = vpY + Math.pow(p, 2.1) * (h - vpY);
+        const halfSpan = p * w * 0.55;
+        ctx.strokeStyle = `rgba(200, 90, 50, ${0.15 + p * 0.65})`;
+        ctx.lineWidth = 1 + p * 2;
+        ctx.beginPath();
+        ctx.moveTo(vpX - halfSpan, y);
+        ctx.lineTo(vpX + halfSpan, y);
+        ctx.stroke();
+      }
+
+      // Glowing cyber sun/portal
+      ctx.fillStyle = 'rgba(200, 90, 50, 0.85)';
+      ctx.beginPath();
+      ctx.arc(vpX, vpY - 12, Math.min(w, h) * 0.11, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Diagonal rain streaks
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.32)';
+      ctx.lineWidth = 1;
+      for (let r = 0; r < 26; r++) {
+        const rx = ((r * 37 + t * 140) % (w + 40)) - 20;
+        const ry = ((r * 53 + t * 320) % (h + 40)) - 20;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 5, ry + 14);
+        ctx.stroke();
+      }
+
+      // Video timecode HUD overlay
+      const secs = Math.floor(t % 60).toString().padStart(2, '0');
+      const frames = Math.floor((t * 24) % 24).toString().padStart(2, '0');
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.fillRect(10, 10, 86, 20);
+      ctx.fillStyle = '#38BDF8';
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`REC 00:${secs}:${frames}`, 16, 20);
+    }
+
+    // 04: AI Visual Art Gallery (Floating Kinetic Brass & Bauhaus Architecture)
+    function renderAiImageArtwork(ctx, w, h, t) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#EFECE4';
+      ctx.fillRect(0, 0, w, h);
+
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const scale = Math.min(w, h) / 240;
+
+      // Architectural drafting circles
+      ctx.strokeStyle = 'rgba(26, 25, 23, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 74 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 54 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Bauhaus geometric blocks & brass ring
+      ctx.fillStyle = '#C85A32';
+      ctx.beginPath();
+      ctx.arc(cx - 18 * scale, cy - 14 * scale, 26 * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#2D6A4F';
+      ctx.fillRect(cx - 4 * scale, cy - 34 * scale, 42 * scale, 42 * scale);
+
+      // Isometric alabaster prism
+      ctx.fillStyle = '#FAF9F6';
+      ctx.strokeStyle = '#1A1917';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 8 * scale);
+      ctx.lineTo(cx + 38 * scale, cy + 12 * scale);
+      ctx.lineTo(cx, cy + 34 * scale);
+      ctx.lineTo(cx - 38 * scale, cy + 12 * scale);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle rotating brass astrolabe needle
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(Math.sin(t * 0.6) * 0.35);
+      ctx.strokeStyle = '#B58938';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-64 * scale, 0);
+      ctx.lineTo(64 * scale, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const RENDERERS = {
+      pelican: renderPelicanArtwork,
+      hexbreaker: renderHexBreakerArtwork,
+      aivideo: renderAiVideoArtwork,
+      aiimage: renderAiImageArtwork
+    };
+
+    // =========================================================================
+    // 3. 3D CUBE ROTATION PHYSICS (SMOOTH 360°, ZERO VERTICAL BOUNCE)
+    // =========================================================================
+    const cubeRig = document.getElementById('cube-rig');
+    const cubeHoverZone = document.getElementById('cube-hover-zone');
+    const faceShades = document.querySelectorAll('.face-shade');
+    const cubeFaceVisible = [true, true, false, false];
+
+    let activeProjectIdx = 0;
+
+    const cubePhysics = {
+      rotX: -12,
+      rotY: 24,
+      velX: 0,
+      velY: 0,
+      targetX: null,
+      targetY: null,
+      autoRotate: true,
+      autoRotateSpeed: 16, // Steady degrees per second
+      isDragging: false,
+      dragDistance: 0,
+      lastPointerX: 0,
+      lastPointerY: 0,
+      lastFrameTime: performance.now()
+    };
+
+    function normalizeAngle180(deg) {
+      return (((deg + 180) % 360) + 360) % 360 - 180;
+    }
+
+    function getTransformedNormalZ(nx, ny, nz, rotXDeg, rotYDeg) {
+      const rx = (rotXDeg * Math.PI) / 180;
+      const ry = (rotYDeg * Math.PI) / 180;
+      const y1 = ny;
+      const z1 = -nx * Math.sin(ry) + nz * Math.cos(ry);
+      return y1 * Math.sin(rx) + z1 * Math.cos(rx);
+    }
+
+    function detectFrontFacingProject(rotX, rotY) {
+      const sideNormals = [
+        [0, 0, 1],   // Face 0: Front
+        [1, 0, 0],   // Face 1: Right
+        [0, 0, -1],  // Face 2: Back
+        [-1, 0, 0]   // Face 3: Left
+      ];
+      let bestIdx = 0;
+      let maxFacingZ = -Infinity;
+
+      sideNormals.forEach(([nx, ny, nz], idx) => {
+        const zFacing = getTransformedNormalZ(nx, ny, nz, rotX, rotY);
+        if (zFacing > maxFacingZ) {
+          maxFacingZ = zFacing;
+          bestIdx = idx;
+        }
+      });
+      return bestIdx;
+    }
+
+    function snapCubeToFace(idx) {
+      const proj = PROJECTS[idx];
+      if (!proj) return;
+
+      const currentNormY = normalizeAngle180(cubePhysics.rotY);
+      const deltaY = normalizeAngle180(proj.targetYaw - currentNormY);
+      const currentNormX = normalizeAngle180(cubePhysics.rotX);
+      const deltaX = normalizeAngle180(-10 - currentNormX);
+
+      cubePhysics.targetY = cubePhysics.rotY + deltaY;
+      cubePhysics.targetX = cubePhysics.rotX + deltaX;
+      cubePhysics.velX = 0;
+      cubePhysics.velY = 0;
+
+      setActiveProject(idx);
+    }
+
+    function resetCubeOrientation() {
+      const currentNormY = normalizeAngle180(cubePhysics.rotY);
+      const deltaY = normalizeAngle180(24 - currentNormY);
+      const currentNormX = normalizeAngle180(cubePhysics.rotX);
+      const deltaX = normalizeAngle180(-12 - currentNormX);
+
+      cubePhysics.targetY = cubePhysics.rotY + deltaY;
+      cubePhysics.targetX = cubePhysics.rotX + deltaX;
+      cubePhysics.velX = 0;
+      cubePhysics.velY = 0;
+    }
+
+    function toggleCubeAutoRotate() {
+      cubePhysics.autoRotate = !cubePhysics.autoRotate;
+      document.querySelectorAll('.cube-autorotate-btn').forEach((btn) => {
+        const isCompact = btn.textContent.trim().startsWith('自转');
+        if (cubePhysics.autoRotate) {
+          btn.textContent = isCompact ? '自转: 开' : '平稳自转: 开';
+          btn.classList.add('border-ink/30', 'text-ink');
+          btn.classList.remove('text-muted');
+        } else {
+          btn.textContent = isCompact ? '自转: 关' : '平稳自转: 关';
+          btn.classList.remove('border-ink/30', 'text-ink');
+          btn.classList.add('text-muted');
+        }
+      });
+    }
+
+    // Pointer Drag & Tap Handling on 3D Cube
+    cubeHoverZone.addEventListener('pointerdown', (e) => {
+      cubePhysics.isDragging = true;
+      cubePhysics.dragDistance = 0;
+      cubePhysics.targetX = null;
+      cubePhysics.targetY = null;
+      cubePhysics.velX = 0;
+      cubePhysics.velY = 0;
+      cubePhysics.lastPointerX = e.clientX;
+      cubePhysics.lastPointerY = e.clientY;
+      cubeHoverZone.setPointerCapture(e.pointerId);
+    });
+
+    cubeHoverZone.addEventListener('pointermove', (e) => {
+      if (!cubePhysics.isDragging) return;
+      const dx = e.clientX - cubePhysics.lastPointerX;
+      const dy = e.clientY - cubePhysics.lastPointerY;
+      cubePhysics.lastPointerX = e.clientX;
+      cubePhysics.lastPointerY = e.clientY;
+
+      cubePhysics.dragDistance += Math.hypot(dx, dy);
+
+      const sensitivity = 0.42;
+      cubePhysics.velY = dx * sensitivity;
+      cubePhysics.velX = -dy * sensitivity;
+
+      // Unrestricted 360° free rotation on both axes
+      cubePhysics.rotY += cubePhysics.velY;
+      cubePhysics.rotX += cubePhysics.velX;
+    });
+
+    cubeHoverZone.addEventListener('pointerup', (e) => {
+      if (!cubePhysics.isDragging) return;
+      cubePhysics.isDragging = false;
+      try {
+        cubeHoverZone.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+
+      // If pointer barely moved, treat as click on the front-facing work
+      if (cubePhysics.dragDistance < 6) {
+        const activeProj = PROJECTS[activeProjectIdx];
+        if (activeProj) {
+          openPreviewModal(activeProj.id);
+        }
+      }
+    });
+
+    cubeHoverZone.addEventListener('pointercancel', () => {
+      cubePhysics.isDragging = false;
+    });
+
+    function updateFaceShading() {
+      const allNormals = [
+        [0, 0, 1],
+        [1, 0, 0],
+        [0, 0, -1],
+        [-1, 0, 0],
+        [0, -1, 0],
+        [0, 1, 0]
+      ];
+      allNormals.forEach(([nx, ny, nz], idx) => {
+        const facing = getTransformedNormalZ(nx, ny, nz, cubePhysics.rotX, cubePhysics.rotY);
+        if (idx < 4) {
+          cubeFaceVisible[idx] = facing > -0.18;
+        }
+        const darkness = Math.max(0, (1 - facing) * 0.085);
+        if (faceShades[idx]) {
+          faceShades[idx].style.opacity = darkness.toFixed(3);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. STAGE INDEX RAIL & ARCHIVE CARDS RENDERING
+    // =========================================================================
+    let currentMediumFilter = 'all';
+    let currentEngineFilter = 'all';
+
+    function setActiveProject(idx) {
+      activeProjectIdx = idx;
+      const proj = PROJECTS[idx];
+      const badgeEl = document.getElementById('stage-active-badge');
+      if (badgeEl) {
+        badgeEl.textContent = proj
+          ? `${proj.indexLabel} / 0${PROJECTS.length} · ${proj.mediumLabel}`
+          : (idx === 2 ? '豆包 · 作品待上架' : '关于本站');
+      }
+
+      document.querySelectorAll('.stage-index-item').forEach((item, i) => {
+        if (i === idx) {
+          item.className = 'stage-index-item w-full text-left p-3 rounded-xl border border-terracotta bg-terracottaTint/70 transition-colors flex items-center justify-between gap-3';
+        } else {
+          item.className = 'stage-index-item w-full text-left p-3 rounded-xl border border-hairline bg-paperLight hover:border-ink/30 transition-colors flex items-center justify-between gap-3';
+        }
+      });
+    }
+
+    function renderStageIndexList() {
+      const container = document.getElementById('stage-index-list');
+      container.innerHTML = '';
+
+      PROJECTS.slice(0, 4).forEach((proj, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => snapCubeToFace(idx);
+        btn.className = idx === activeProjectIdx
+          ? 'stage-index-item w-full text-left p-3 rounded-xl border border-terracotta bg-terracottaTint/70 transition-colors flex items-center justify-between gap-3'
+          : 'stage-index-item w-full text-left p-3 rounded-xl border border-hairline bg-paperLight hover:border-ink/30 transition-colors flex items-center justify-between gap-3';
+
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 font-mono text-[11px]">
+              <span class="font-semibold text-terracotta">${proj.indexLabel}</span>
+              <span class="text-muted">${proj.mediumLabel}</span>
+              <span class="text-muted/60">· ${proj.engine}</span>
+            </div>
+            <div class="text-xs sm:text-sm font-semibold text-ink truncate mt-0.5">${proj.title}</div>
+          </div>
+          <span class="font-mono text-xs text-muted shrink-0">→</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function getMediumBadgeClasses(medium) {
+      if (medium === 'video') return 'bg-slateTint text-slateBlue border-slateBlue/25';
+      if (medium === 'image') return 'bg-sageTint text-sage border-sage/25';
+      return 'bg-terracottaTint text-terracotta border-terracotta/25';
+    }
+
+    function renderArchiveGrid() {
+      const grid = document.getElementById('archive-grid');
+      grid.innerHTML = '';
+
+      const filtered = PROJECTS.filter((p) => {
+        const matchMedium = currentMediumFilter === 'all' || p.medium === currentMediumFilter;
+        const matchEngine = currentEngineFilter === 'all' || p.engine.toLowerCase().includes(currentEngineFilter.toLowerCase());
+        return matchMedium && matchEngine;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full p-10 rounded-xl border border-hairline bg-paperLight text-center space-y-2">
+            <div class="text-sm font-semibold text-ink">暂无匹配的 AI 作品</div>
+            <p class="text-xs text-muted">切换上方筛选标签，或点击“+ 接入新网页 / 视频 / 图片代码”添加作品。</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach((proj) => {
+        const card = document.createElement('article');
+        card.className = 'archive-card bg-paperLight border border-hairline rounded-xl overflow-hidden flex flex-col';
+
+        const actionText = proj.medium === 'video' ? '播放视频 ▶' : proj.medium === 'image' ? '查看大图 ↗' : '运行预览 ↗';
+
+        // Visual thumbnail area: either custom image/video path or live procedural canvas
+        let mediaPreviewHtml = '';
+        if (proj.mediaSrc && proj.medium === 'image') {
+          mediaPreviewHtml = `<img src="${proj.mediaSrc}" alt="${proj.title}" onerror="this.src='https://placehold.co/640x360/EFECE4/1A1917?text=AI+Visual+Artwork'" class="w-full h-full object-cover" />`;
+        } else if (proj.mediaSrc && proj.medium === 'video') {
+          mediaPreviewHtml = `<video src="${proj.mediaSrc}" muted loop playsinline autoplay class="w-full h-full object-cover"></video>`;
+        } else {
+          mediaPreviewHtml = `<canvas data-archive-canvas="${proj.rendererKey}" class="w-full h-full block"></canvas>`;
+        }
+
+        card.innerHTML = `
+          <div onclick="openPreviewModal('${proj.id}')" class="relative aspect-video bg-stone border-b border-hairline overflow-hidden cursor-pointer group">
+            ${mediaPreviewHtml}
+            <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+              <span class="font-mono text-[10px] font-semibold px-2 py-0.5 rounded border ${getMediumBadgeClasses(proj.medium)}">
+                ${proj.mediumLabel}
+              </span>
+            </div>
+            <div class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-md bg-ink/85 text-paperLight font-mono text-[11px] opacity-95 group-hover:bg-terracotta transition-colors">
+              ${actionText}
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between font-mono text-[11px] text-muted">
+                <span>${proj.indexLabel} · ${proj.engine}</span>
+                <span>${proj.date}</span>
+              </div>
+              <h3 class="text-base font-bold text-ink leading-snug">
+                ${proj.title}
+              </h3>
+              <p class="text-xs text-muted leading-relaxed line-clamp-2">
+                ${proj.description}
+              </p>
+            </div>
+
+            <div class="pt-3 border-t border-hairline flex items-center justify-between">
+              <span class="font-mono text-[11px] text-muted truncate max-w-[65%]">
+                ${proj.subtitle}
+              </span>
+              ${proj.page
+                ? `<a href="${proj.page}" class="font-mono text-xs font-semibold text-terracotta hover:underline shrink-0">打开作品 →</a>`
+                : `<button
+                type="button"
+                onclick="openPreviewModal('${proj.id}')"
+                class="font-mono text-xs font-semibold text-terracotta hover:underline shrink-0"
+              >
+                详情 →
+              </button>`}
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      refreshArchiveCanvasCache();
+    }
+
+    // Filter Buttons Binding
+    document.querySelectorAll('.medium-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentMediumFilter = btn.dataset.medium;
+        document.querySelectorAll('.medium-filter-btn').forEach((b) => {
+          const active = b.dataset.medium === currentMediumFilter;
+          b.className = active
+            ? 'medium-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-ink text-paperLight'
+            : 'medium-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-paperLight border border-hairline text-muted hover:text-ink';
+        });
+        renderArchiveGrid();
+      });
+    });
+
+    document.querySelectorAll('.engine-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentEngineFilter = btn.dataset.engine;
+        document.querySelectorAll('.engine-filter-btn').forEach((b) => {
+          const active = b.dataset.engine === currentEngineFilter;
+          b.className = active
+            ? 'engine-filter-btn px-2.5 py-1 rounded-md text-xs font-mono bg-stone text-ink border border-ink/20'
+            : 'engine-filter-btn px-2.5 py-1 rounded-md text-xs font-mono bg-paperLight text-muted border border-hairline hover:text-ink';
+        });
+        renderArchiveGrid();
+      });
+    });
+
+    // =========================================================================
+    // 5. MULTIMODAL LIGHTBOX PREVIEW MODAL
+    // =========================================================================
+    let modalProject = null;
+
+    function copyTextFallback(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (_) {
+        copied = false;
+      }
+      document.body.removeChild(textarea);
+      return copied;
+    }
+
+    function openPreviewModal(projectId) {
+      const proj = PROJECTS.find((p) => p.id === projectId);
+      if (!proj) return;
+
+      modalProject = proj;
+
+      const modal = document.getElementById('preview-modal');
+      const badgeEl = document.getElementById('modal-medium-badge');
+      const titleEl = document.getElementById('modal-title');
+      const engineDateEl = document.getElementById('modal-engine-date');
+      const mediaPathEl = document.getElementById('modal-media-path');
+      const descEl = document.getElementById('modal-desc');
+      const promptTextEl = document.getElementById('modal-prompt-text');
+      const copyBtn = document.getElementById('copy-prompt-btn');
+      const stageEl = document.getElementById('modal-media-stage');
+
+      badgeEl.textContent = proj.mediumLabel;
+      badgeEl.className = `font-mono text-[11px] font-semibold px-2 py-0.5 rounded border ${getMediumBadgeClasses(proj.medium)}`;
+      titleEl.textContent = proj.title;
+      engineDateEl.textContent = `引擎: ${proj.engine} · ${proj.date}`;
+      const openLinkEl = document.getElementById('modal-open-link');
+      if (proj.page) {
+        openLinkEl.href = proj.page;
+        openLinkEl.classList.remove('hidden');
+        mediaPathEl.textContent = proj.page;
+      } else {
+        openLinkEl.classList.add('hidden');
+        mediaPathEl.textContent = proj.mediaSrc ? proj.mediaSrc : '内置实时演染组件';
+      }
+      descEl.textContent = proj.description;
+      promptTextEl.textContent = proj.prompt || '暂无提示词记录';
+      copyBtn.textContent = '复制提示词';
+
+      if (proj.mediaSrc && proj.medium === 'image') {
+        stageEl.innerHTML = `<img src="${proj.mediaSrc}" alt="${proj.title}" onerror="this.src='https://placehold.co/960x540/EFECE4/1A1917?text=AI+Visual+Artwork'" class="w-full h-full object-contain bg-ink" />`;
+      } else if (proj.mediaSrc && proj.medium === 'video') {
+        stageEl.innerHTML = `<video src="${proj.mediaSrc}" controls autoplay loop playsinline class="w-full h-full object-contain bg-ink"></video>`;
+      } else {
+        const rendererKey = proj.rendererKey || (proj.medium === 'video' ? 'aivideo' : proj.medium === 'image' ? 'aiimage' : 'pelican');
+        stageEl.innerHTML = `<canvas id="modal-live-canvas" data-modal-renderer="${rendererKey}" class="w-full h-full block"></canvas>`;
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePreviewModal() {
+      modalProject = null;
+      const modal = document.getElementById('preview-modal');
+      const stageEl = document.getElementById('modal-media-stage');
+      stageEl.innerHTML = '';
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyModalPrompt() {
+      const promptText = document.getElementById('modal-prompt-text').textContent;
+      const copyBtn = document.getElementById('copy-prompt-btn');
+      if (copyTextFallback(promptText)) {
+        copyBtn.textContent = '已复制 ✓';
+        setTimeout(() => {
+          copyBtn.textContent = '复制提示词';
+        }, 1800);
+      }
+    }
+
+    // =========================================================================
+    // 6. ADD NEW WORK & CODE SNIPPET GENERATOR MODAL
+    // =========================================================================
+    function buildDraftProjectObject() {
+      const medium = document.getElementById('inp-medium').value;
+      const engine = document.getElementById('inp-engine').value.trim() || 'AI Studio';
+      const title = document.getElementById('inp-title').value.trim() || '未命名 AI 创作作品';
+      const mediaSrc = document.getElementById('inp-src').value.trim();
+      const prompt = document.getElementById('inp-prompt').value.trim() || 'Generated with multimodal AI workflow.';
+
+      const mediumLabelMap = {
+        video: 'AI 视频',
+        image: 'AI 图像',
+        web: '交互网页'
+      };
+      const defaultRendererMap = {
+        video: 'aivideo',
+        image: 'aiimage',
+        web: 'pelican'
+      };
+
+      const nextIndex = String(PROJECTS.length + 1).padStart(2, '0');
+      return {
+        id: `custom-work-${Date.now()}`,
+        indexLabel: nextIndex,
+        medium,
+        mediumLabel: mediumLabelMap[medium] || '交互网页',
+        engine,
+        date: '2026-12',
+        title,
+        subtitle: `${engine} · ${mediumLabelMap[medium] || 'AI 创作'}实验`,
+        description: prompt,
+        prompt,
+        rendererKey: defaultRendererMap[medium] || 'pelican',
+        mediaSrc
+      };
+    }
+
+    function updateGeneratedSnippet() {
+      const draft = buildDraftProjectObject();
+      const codeEl = document.getElementById('generated-snippet-code');
+      if (codeEl) {
+        codeEl.textContent = JSON.stringify(draft, null, 2) + ',';
+      }
+    }
+
+    function openSnippetModal() {
+      updateGeneratedSnippet();
+      const modal = document.getElementById('snippet-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSnippetModal() {
+      const modal = document.getElementById('snippet-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function addNewProjectToLiveGallery() {
+      const newProj = buildDraftProjectObject();
+      PROJECTS.push(newProj);
+
+      // Reset filters so the newly added card is immediately visible
+      currentMediumFilter = 'all';
+      currentEngineFilter = 'all';
+      document.querySelectorAll('.medium-filter-btn').forEach((b) => {
+        const active = b.dataset.medium === 'all';
+        b.className = active
+          ? 'medium-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-ink text-paperLight'
+          : 'medium-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-paperLight border border-hairline text-muted hover:text-ink';
+      });
+      document.querySelectorAll('.engine-filter-btn').forEach((b) => {
+        const active = b.dataset.engine === 'all';
+        b.className = active
+          ? 'engine-filter-btn px-2.5 py-1 rounded-md text-xs font-mono bg-stone text-ink border border-ink/20'
+          : 'engine-filter-btn px-2.5 py-1 rounded-md text-xs font-mono bg-paperLight text-muted border border-hairline hover:text-ink';
+      });
+
+      renderArchiveGrid();
+      closeSnippetModal();
+      const archiveEl = document.getElementById('archive');
+      if (archiveEl) {
+        archiveEl.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    function copyGeneratedSnippet() {
+      const codeText = document.getElementById('generated-snippet-code').textContent;
+      const copyBtn = document.getElementById('copy-snippet-btn');
+      if (copyTextFallback(codeText)) {
+        copyBtn.textContent = '已复制配置代码 ✓';
+        setTimeout(() => {
+          copyBtn.textContent = '复制配置代码片段';
+        }, 1800);
+      }
+    }
+
+    // Close modals on backdrop click or Escape key
+    document.getElementById('preview-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'preview-modal') closePreviewModal();
+    });
+    document.getElementById('snippet-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'snippet-modal') closeSnippetModal();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (modalProject) closePreviewModal();
+        const snippetModal = document.getElementById('snippet-modal');
+        if (snippetModal && !snippetModal.classList.contains('hidden')) {
+          closeSnippetModal();
+        }
+      }
+    });
+
+    // =========================================================================
+    // 7. MASTER ANIMATION LOOP (ZERO-THRASH 3D + VIEWPORT-CULLED CANVASES)
+    // =========================================================================
+    const cubeCanvases = [0, 1, 2, 3].map((idx) => document.getElementById(`cube-canvas-${idx}`));
+    let archiveCanvasItems = [];
+    let lastArchiveRenderMs = 0;
+
+    const archiveObserver = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            entry.target.dataset.inView = entry.isIntersecting ? '1' : '0';
+          });
+        }, { rootMargin: '120px' })
+      : null;
+
+    function refreshArchiveCanvasCache() {
+      if (archiveObserver) {
+        archiveCanvasItems.forEach((item) => archiveObserver.unobserve(item.canvas));
+      }
+      archiveCanvasItems = Array.from(document.querySelectorAll('canvas[data-archive-canvas]')).map((canvas) => {
+        canvas.dataset.inView = '1';
+        if (archiveObserver) archiveObserver.observe(canvas);
+        return {
+          canvas,
+          key: canvas.dataset.archiveCanvas,
+          renderedOnce: false
+        };
+      });
+    }
+
+    // Use local layout dimensions (clientWidth/clientHeight) instead of getBoundingClientRect()
+    // so 3D CSS rotation never triggers GPU texture buffer reallocation.
+    function ensureCanvasSize(canvas, maxDpr = 1.5) {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w === 0 || h === 0) return null;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      const targetW = Math.round(w * dpr);
+      const targetH = Math.round(h * dpr);
+
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      const ctx = canvas._cachedCtx || (canvas._cachedCtx = canvas.getContext('2d', { alpha: false }));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function animateAll(nowMs) {
+      requestAnimationFrame(animateAll);
+      const t = nowMs * 0.001;
+      const dt = Math.min(0.05, Math.max(0.001, (nowMs - cubePhysics.lastFrameTime) * 0.001));
+      cubePhysics.lastFrameTime = nowMs;
+
+      // 1. Update 3D Cube Rotation at full 60fps (Steady, non-bouncing 360° motion)
+      if (!cubePhysics.isDragging) {
+        if (cubePhysics.targetY !== null) {
+          const diffY = cubePhysics.targetY - cubePhysics.rotY;
+          const diffX = cubePhysics.targetX - cubePhysics.rotX;
+          cubePhysics.rotY += diffY * 0.14;
+          cubePhysics.rotX += diffX * 0.14;
+
+          if (Math.abs(diffY) < 0.12 && Math.abs(diffX) < 0.12) {
+            cubePhysics.rotY = cubePhysics.targetY;
+            cubePhysics.rotX = cubePhysics.targetX;
+            cubePhysics.targetY = null;
+            cubePhysics.targetX = null;
+          }
+        } else {
+          cubePhysics.rotY += cubePhysics.velY;
+          cubePhysics.rotX += cubePhysics.velX;
+          cubePhysics.velY *= 0.92;
+          cubePhysics.velX *= 0.92;
+
+          if (cubePhysics.autoRotate) {
+            cubePhysics.rotY += cubePhysics.autoRotateSpeed * dt;
+          }
+        }
+      }
+
+      cubeRig.style.transform = `rotateX(${cubePhysics.rotX.toFixed(2)}deg) rotateY(${cubePhysics.rotY.toFixed(2)}deg)`;
+      updateFaceShading();
+
+      if (cubePhysics.targetY === null) {
+        const frontIdx = detectFrontFacingProject(cubePhysics.rotX, cubePhysics.rotY);
+        if (frontIdx !== activeProjectIdx) {
+          setActiveProject(frontIdx);
+        }
+      }
+
+      // 2. Render only visible front-facing sides of the 3D Cube
+      for (let idx = 0; idx < 4; idx++) {
+        if (!cubeFaceVisible[idx]) continue;
+        const canvas = cubeCanvases[idx];
+        const proj = PROJECTS[idx];
+        if (!canvas || !proj) continue;
+        const sized = ensureCanvasSize(canvas, 1.5);
+        const fn = RENDERERS[proj.rendererKey];
+        if (sized && fn) {
+          fn(sized.ctx, sized.w, sized.h, t);
+        }
+      }
+
+      // 3. Render in-viewport Archive Card Canvases at ~24fps (skip offscreen cards)
+      if (nowMs - lastArchiveRenderMs >= 42) {
+        lastArchiveRenderMs = nowMs;
+        for (let i = 0; i < archiveCanvasItems.length; i++) {
+          const item = archiveCanvasItems[i];
+          if (item.renderedOnce && item.canvas.dataset.inView === '0') continue;
+          const fn = RENDERERS[item.key];
+          const sized = ensureCanvasSize(item.canvas, 1.25);
+          if (sized && fn) {
+            fn(sized.ctx, sized.w, sized.h, t);
+            item.renderedOnce = true;
+          }
+        }
+      }
+
+      // 4. Render Active Lightbox Modal Canvas (if open)
+      if (modalProject) {
+        const modalCanvas = document.getElementById('modal-live-canvas');
+        if (modalCanvas) {
+          const key = modalCanvas.dataset.modalRenderer;
+          const fn = RENDERERS[key];
+          const sized = ensureCanvasSize(modalCanvas, 2);
+          if (sized && fn) {
+            fn(sized.ctx, sized.w, sized.h, t);
+          }
+        }
+      }
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderStageIndexList();
+      renderArchiveGrid();
+      setActiveProject(0);
+      cubePhysics.lastFrameTime = performance.now();
+      requestAnimationFrame(animateAll);
+    });
+  </script>
 </body>
 </html>
