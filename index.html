@@ -9,7 +9,7 @@
   :root{
     --paper:#2c2027; --ink:#f7e7d4; --back:#513343;
     --accent:#b86f4d; --highlight:#f4cba8; --seal:#b9483f;
-    --card-w:min(66vw,300px);
+    --card-w:min(70vw,330px);
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{scroll-behavior:smooth}
@@ -58,14 +58,6 @@
   .work .band .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center}
   .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;letter-spacing:.14em;
     background:rgba(0,0,0,.22);color:inherit}
-  /* 分区卡 / 关于卡：整面代表色大字 */
-  .zone .face,.about .face{padding:22px 20px}
-  .zone .word{font-size:clamp(40px,11vw,58px);font-weight:800;letter-spacing:.02em;margin:auto 0}
-  .zone .word small{display:block;font-size:13px;font-weight:600;letter-spacing:.4em;opacity:.85;margin-top:10px}
-  .about .word{font-size:clamp(26px,7vw,34px);font-weight:800;line-height:1.3;margin:auto 0}
-  .card .sealdot{position:absolute;right:16px;top:16px;width:30px;height:30px;border-radius:8px;
-    background:var(--seal);color:#fff;font-size:15px;font-weight:800;
-    display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.35)}
 
   #controls{display:flex;align-items:center;justify-content:center;gap:18px;padding:2px 16px 0}
   .arrow{width:42px;height:42px;border-radius:50%;border:1px solid rgba(247,231,212,.35);
@@ -126,7 +118,7 @@
   #sheet .mini .t{font-weight:800;font-size:15px}
   #sheet .mini .m{font-size:11.5px;opacity:.7;letter-spacing:.14em;margin-top:3px}
   @media (min-width:760px){
-    :root{--card-w:300px}
+    :root{--card-w:330px}
     .work-row img{width:168px;height:112px}
   }
 </style>
@@ -183,7 +175,7 @@
    date 日期 / page 作品页文件名 / img 截图 data URI 或图片路径 /
    subtitle 副标题 / desc 介绍 / color 牌面代表色），
    再在 CARDS 里加一张 {type:'work', work:'作品id'} 即可。
-   分区卡和档案馆会自动统计各区作品，不用另外改。
+   转盘只放作品卡；分区只出现在下方档案馆，会自动统计各区作品。
    ================================================================ */
 const WORKS = [
   {
@@ -217,16 +209,12 @@ const ZONES = [
   { engine:'豆包',   label:'豆包区',   word:'豆包',    color:'#b9483f', note:'和豆包一起做的作品' }
 ];
 
-/* 转盘卡片顺序（扇面从左到右） */
+/* 转盘卡片顺序（扇面从左到右）——只放作品卡，分区在下方档案馆 */
 const CARDS = [
-  { type:'zone',  engine:'Muse' },
   { type:'work',  work:'pelican-bike' },
-  { type:'work',  work:'hex-breaker' },
-  { type:'zone',  engine:'Gemini' },
-  { type:'zone',  engine:'豆包' },
-  { type:'about' }
+  { type:'work',  work:'hex-breaker' }
 ];
-const START_FOCUS = 1; /* 打开页面时聚焦的卡片下标（鹈鹕） */
+const START_FOCUS = 0; /* 打开页面时聚焦的卡片下标（鹈鹕） */
 
 /* ================= 以下为渲染与交互，一般不用改 ================= */
 const workById = id => WORKS.find(w => w.id === id);
@@ -253,24 +241,6 @@ const cardEls = CARDS.map((c, i) => {
           '<span class="meta">' + esc(w.date) + '</span></div>' +
         '</div>' +
       '</div>';
-  } else if (c.type === 'zone') {
-    const z = zoneByEngine(c.engine);
-    const n = worksInZone(c.engine).length;
-    el.innerHTML =
-      '<div class="face" style="background:linear-gradient(160deg,' + z.color + ',' + z.color + 'cc);color:#fff7ea">' +
-        '<div class="no">ZONE · 分区</div>' +
-        '<div class="word">' + esc(z.word) + '<small>' + esc(z.label) + '</small></div>' +
-        '<div class="sub">' + esc(z.note) + '</div>' +
-        '<div class="meta" style="margin-top:10px">' + (n ? n + ' 件作品' : '待补充') + '</div>' +
-      '</div><div class="sealdot">区</div>';
-  } else {
-    el.innerHTML =
-      '<div class="face" style="background:linear-gradient(160deg,#5d3d4e,#513343);color:#f7e7d4">' +
-        '<div class="no">ABOUT · 关于本站</div>' +
-        '<div class="word">一副卡片<br>装下做过的动画</div>' +
-        '<div class="sub">放我做的代码动画，按出自哪个 AI 分区，没事自己翻出来玩。</div>' +
-        '<div class="meta" style="margin-top:10px">' + WORKS.length + ' 件作品 · ' + ZONES.length + ' 个分区</div>' +
-      '</div><div class="sealdot">站</div>';
   }
   stage.appendChild(el);
   return el;
@@ -285,16 +255,17 @@ let target = START_FOCUS;     /* 吸附目标 */
 let vel = 0, dragging = false, intro = 0;
 const clampPos = p => Math.max(-0.6, Math.min(CARDS.length - 0.4, p));
 
+const FEW = CARDS.length <= 3; /* 卡少时扇面角度收一点 */
 function layout() {
-  const spacing = cardEls[0].offsetWidth * 0.64;
+  const spacing = cardEls[0].offsetWidth * (FEW ? 0.60 : 0.64);
   cardEls.forEach((el, i) => {
     const o = (i - pos) * intro;
     const ao = Math.abs(o);
     const x = o * spacing;
     const y = ao * ao * 7;
     const z = -ao * 110;
-    const rotY = Math.max(-50, Math.min(50, -o * 17));
-    const rotZ = o * 4.2;
+    const rotY = Math.max(-50, Math.min(50, -o * (FEW ? 13 : 17)));
+    const rotZ = o * (FEW ? 2.6 : 4.2);
     const scale = 1 - Math.min(ao, 3) * 0.06;
     el.style.transform =
       'translate3d(' + x + 'px,' + y + 'px,' + z + 'px) rotateY(' + rotY + 'deg) rotateZ(' + rotZ + 'deg) scale(' + scale + ')';
@@ -313,20 +284,9 @@ let shownFocus = -1;
 function updateFocusInfo(i) {
   if (i === shownFocus) return;
   shownFocus = i;
-  const c = CARDS[i];
-  if (c.type === 'work') {
-    const w = workById(c.work);
-    focusTitle.textContent = w.title;
-    focusMeta.textContent = w.engine + ' 制作 · ' + w.date + ' · 点卡看详情';
-  } else if (c.type === 'zone') {
-    const z = zoneByEngine(c.engine);
-    const n = worksInZone(c.engine).length;
-    focusTitle.textContent = z.label;
-    focusMeta.textContent = n ? n + ' 件作品 · 点卡看列表' : '待补充 · 点卡看详情';
-  } else {
-    focusTitle.textContent = '关于本站';
-    focusMeta.textContent = WORKS.length + ' 件作品 · ' + ZONES.length + ' 个分区 · 点卡看详情';
-  }
+  const w = workById(CARDS[i].work);
+  focusTitle.textContent = w.title;
+  focusMeta.textContent = w.engine + ' 制作 · ' + w.date + ' · 点卡看详情';
 }
 
 let lastT = performance.now();
@@ -358,7 +318,7 @@ stage.addEventListener('pointerdown', e => {
 });
 stage.addEventListener('pointermove', e => {
   if (!dragging) return;
-  const spacing = cardEls[0].offsetWidth * 0.64;
+  const spacing = cardEls[0].offsetWidth * (FEW ? 0.60 : 0.64);
   const dx = e.clientX - startX;
   moved = Math.max(moved, Math.abs(dx));
   pos = clampPos(startPos - dx / spacing);
@@ -395,38 +355,15 @@ const sheet = document.getElementById('sheet');
 const scrim = document.getElementById('scrim');
 const sheetBody = document.getElementById('sheetBody');
 function openSheet(i) {
-  const c = CARDS[i];
-  let html = '';
-  if (c.type === 'work') {
-    const w = workById(c.work);
-    html =
-      '<img class="hero" src="' + w.img + '" alt="' + esc(w.title) + ' 截图">' +
-      '<h3>' + esc(w.title) + '</h3>' +
-      '<div class="chips"><span class="chip">来源 · ' + esc(w.engine) + '</span>' +
-      '<span class="chip">日期 · ' + esc(w.date) + '</span>' +
-      '<span class="chip">交互网页</span></div>' +
-      '<p>' + esc(w.desc) + '</p>' +
-      '<a class="go" href="' + esc(w.page) + '">打开作品 ↗</a>';
-  } else if (c.type === 'zone') {
-    const z = zoneByEngine(c.engine);
-    const list = worksInZone(c.engine);
-    html = '<h3 style="margin-top:2px">' + esc(z.label) + '</h3>' +
-      '<p>' + esc(z.note) + '，共 ' + list.length + ' 件。</p>';
-    if (list.length) {
-      html += list.map(w =>
-        '<a class="mini" href="' + esc(w.page) + '"><img src="' + w.img + '" alt="">' +
-        '<span><span class="t">' + esc(w.title) + '</span>' +
-        '<span class="m" style="display:block">' + esc(w.engine) + ' · ' + esc(w.date) + '</span></span></a>'
-      ).join('');
-    } else {
-      html += '<div class="empty" style="margin-top:18px">待补充 —— 还没有这个区的作品</div>';
-    }
-  } else {
-    html = '<h3 style="margin-top:2px">关于本站</h3>' +
-      '<p>这里放我做的代码动画，按出自哪个 AI 分区：Muse 区、Gemini 区、豆包区。每张卡都标了日期和来源，点开就能玩。</p>' +
-      '<p>目前共 ' + WORKS.length + ' 件作品。以后有新动画，往卡片配置里加一条，转盘和档案馆会自动多一张卡。</p>' +
-      '<p>本站不对外公开，靠地址不外传，也禁了搜索引擎收录。</p>';
-  }
+  const w = workById(CARDS[i].work);
+  const html =
+    '<img class="hero" src="' + w.img + '" alt="' + esc(w.title) + ' 截图">' +
+    '<h3>' + esc(w.title) + '</h3>' +
+    '<div class="chips"><span class="chip">来源 · ' + esc(w.engine) + '</span>' +
+    '<span class="chip">日期 · ' + esc(w.date) + '</span>' +
+    '<span class="chip">交互网页</span></div>' +
+    '<p>' + esc(w.desc) + '</p>' +
+    '<a class="go" href="' + esc(w.page) + '">打开作品 ↗</a>';
   sheetBody.innerHTML = html;
   sheet.classList.add('on'); scrim.classList.add('on');
   sheetOpenedAt = Date.now();
