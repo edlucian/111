@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D 机械魔方装配与动画复原演示台 · Mechanical Cube Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F6F4EF',
+            surface: '#FAF9F6',
+            hairline: '#DFD9CE',
+            ink: '#1C1B19',
+            muted: '#6E6A63',
+            terracotta: '#C85A32',
+            terracottaHover: '#B24D28',
+            terracottaTint: '#FDF4F0',
+            brass: '#B58938',
+            forest: '#3F7054',
+            forestTint: '#EEF5F1'
+          },
+          fontFamily: {
+            sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #F6F4EF;
+      color: #1C1B19;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      z-index: 0;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-editorial {
+      transition: background-color 170ms var(--ease-snappy),
+                  border-color 170ms var(--ease-snappy),
+                  color 170ms var(--ease-snappy),
+                  transform 130ms var(--ease-snappy);
+    }
+
+    .btn-editorial:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-editorial:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Clean Architectural Range Slider */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 28px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 4px;
+      background: #DFD9CE;
+      border-radius: 2px;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #C85A32;
+      border: 2px solid #FAF9F6;
+      box-shadow: 0 0 0 1px #C85A32;
+      margin-top: -8px;
+      transition: transform 170ms var(--ease-snappy), background-color 170ms var(--ease-snappy);
+    }
+
+    input[type="range"].studio-slider:active::-webkit-slider-thumb {
+      transform: scale(1.12);
+      background: #B24D28;
+    }
+
+    input[type="range"].studio-slider::-moz-range-track {
+      width: 100%;
+      height: 4px;
+      background: #DFD9CE;
+      border-radius: 2px;
+    }
+
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #C85A32;
+      border: 2px solid #FAF9F6;
+      box-shadow: 0 0 0 1px #C85A32;
+      transition: transform 170ms var(--ease-snappy);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Full-Viewport 3D Studio Canvas -->
+  <div id="canvas-container" aria-label="3D 机械魔方装配与动画复原交互画布"></div>
+
+  <!-- Top-Left Floating Editorial Header, Solve Telemetry & Part Inspector HUD -->
+  <aside class="fixed top-3 left-3 right-3 sm:right-auto sm:top-4 sm:left-4 z-10 pointer-events-none flex flex-col gap-2 sm:w-[356px]">
+    <div class="pointer-events-auto bg-surface/95 border border-hairline rounded-lg p-3 sm:p-4">
+      <!-- Title & Studio Utility Toggles -->
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight text-ink leading-snug">
+            3D 机械魔方装配台
+          </h1>
+          <p class="text-xs text-muted mt-0.5">
+            3×3×3 黄铜轴芯拆解与逆向序列动画复原
+          </p>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <!-- Mechanical Ratchet Sound Toggle -->
+          <button
+            id="btn-audio"
+            type="button"
+            aria-pressed="true"
+            title="切换机械棘轮音效"
+            class="btn-editorial min-h-[34px] min-w-[34px] px-2 text-xs font-medium rounded-md border border-terracotta/50 bg-terracottaTint text-terracotta flex items-center justify-center"
+          >
+            <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <svg id="icon-sound-off" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+          <button
+            id="btn-wireframe"
+            type="button"
+            aria-pressed="false"
+            title="线框透视模式"
+            class="btn-editorial min-h-[34px] px-2 text-xs font-medium rounded-md border border-hairline bg-paper text-ink hover:border-ink/40"
+          >
+            透视
+          </button>
+          <button
+            id="btn-autorotate"
+            type="button"
+            aria-pressed="false"
+            title="自动缓慢旋转"
+            class="btn-editorial min-h-[34px] px-2 text-xs font-medium rounded-md border border-hairline bg-paper text-ink hover:border-ink/40"
+          >
+            自转
+          </button>
+          <button
+            id="btn-reset-cam"
+            type="button"
+            title="重置观察视角"
+            class="btn-editorial min-h-[34px] px-2 text-xs font-medium rounded-md border border-hairline bg-paper text-muted hover:text-ink hover:border-ink/40"
+          >
+            视角
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Solve & Move History Telemetry Strip -->
+      <div class="mt-3 pt-2.5 border-t border-hairline flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-[11px] font-medium text-muted shrink-0">状态:</span>
+          <span
+            id="solve-status-pill"
+            class="inline-flex items-center gap-1.5 font-mono tabular-nums text-xs font-medium px-2 py-0.5 rounded bg-forestTint border border-forest/25 text-forest truncate"
+          >
+            已完整复原
+          </span>
+        </div>
+        <div class="font-mono tabular-nums text-[11px] text-muted shrink-0">
+          待还原步数: <span id="history-count" class="font-semibold text-ink">0</span>
+        </div>
+      </div>
+
+      <!-- Raycast Part Inspector Readout -->
+      <div class="mt-2.5 pt-2.5 border-t border-hairline flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-[11px] font-medium uppercase tracking-wider text-muted">
+            构件检视 · 点击模型任意部件
+          </div>
+          <div id="hud-part-name" class="text-sm font-semibold text-ink truncate mt-0.5">
+            整机装配体 (27 构件)
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <span id="hud-part-type" class="inline-block font-mono text-[11px] font-medium px-2 py-0.5 rounded bg-paper border border-hairline text-terracotta">
+            总成视图
+          </span>
+          <div id="hud-part-coords" class="font-mono tabular-nums text-[11px] text-muted mt-1">
+            坐标: (0, 0, 0)
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Floating Control Dock -->
+  <footer class="fixed bottom-3 left-3 right-3 sm:bottom-4 sm:left-1/2 sm:-translate-x-1/2 sm:w-[700px] z-10 pointer-events-none">
+    <div class="pointer-events-auto bg-surface/95 border border-hairline rounded-lg p-3 sm:p-4 space-y-3">
+
+      <!-- Row 1: Radial Exploded View Slider & Stage Presets -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <label for="explode-slider" class="text-xs font-semibold text-ink">
+              径向拆解度
+            </label>
+            <span id="explode-value" class="font-mono tabular-nums text-xs font-semibold text-terracotta">
+              0%
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              data-explode-preset="0"
+              class="explode-preset-btn btn-editorial min-h-[30px] px-2.5 text-xs font-medium rounded border border-terracotta bg-terracottaTint text-terracotta"
+            >
+              闭合 0%
+            </button>
+            <button
+              type="button"
+              data-explode-preset="45"
+              class="explode-preset-btn btn-editorial min-h-[30px] px-2.5 text-xs font-medium rounded border border-hairline bg-paper text-ink hover:border-ink/40"
+            >
+              半拆 45%
+            </button>
+            <button
+              type="button"
+              data-explode-preset="100"
+              class="explode-preset-btn btn-editorial min-h-[30px] px-2.5 text-xs font-medium rounded border border-hairline bg-paper text-ink hover:border-ink/40"
+            >
+              全拆 100%
+            </button>
+          </div>
+        </div>
+
+        <input
+          id="explode-slider"
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          value="0"
+          aria-label="径向拆解百分比滑块"
+          class="studio-slider"
+        />
+      </div>
+
+      <!-- Row 2: 6-Face Layer Rotations + Prime Toggle -->
+      <div class="pt-2 border-t border-hairline space-y-2">
+        <div class="flex items-center gap-1.5">
+          <!-- Counter-clockwise (') Direction Toggle -->
+          <button
+            id="btn-prime-toggle"
+            type="button"
+            aria-pressed="false"
+            title="切换顺时针 / 逆时针 (') 旋转方向"
+            class="btn-editorial min-h-[44px] px-2.5 rounded-md border border-hairline bg-paper hover:border-ink/40 text-xs font-medium text-ink flex flex-col items-center justify-center leading-tight shrink-0"
+          >
+            <span id="prime-symbol" class="font-mono font-semibold text-terracotta">CW ↻</span>
+            <span id="prime-label" class="text-[10px] text-muted">顺时针</span>
+          </button>
+
+          <!-- 6 Face Buttons -->
+          <div class="grid grid-cols-6 gap-1.5 flex-1" role="group" aria-label="魔方六面旋转控制">
+            <button type="button" data-face="U" class="move-btn btn-editorial min-h-[44px] rounded-md border border-hairline bg-paper hover:border-terracotta text-xs font-mono font-semibold text-ink flex flex-col items-center justify-center leading-tight">
+              <span class="move-code">U</span>
+              <span class="text-[10px] font-sans font-normal text-muted">顶层</span>
+            </button>
+            <button type="button" data-face="D" class="move-btn btn-editorial min-h-[44px] rounded-md border border-hairline bg-paper hover:border-terracotta text-xs font-mono font-semibold text-ink flex flex-col items-center justify-center leading-tight">
+              <span class="move-code">D</span>
+              <span class="text-[10px] font-sans font-normal text-muted">底层</span>
+            </button>
+            <button type="button" data-face="L" class="move-btn btn-editorial min-h-[44px] rounded-md border border-hairline bg-paper hover:border-terracotta text-xs font-mono font-semibold text-ink flex flex-col items-center justify-center leading-tight">
+              <span class="move-code">L</span>
+              <span class="text-[10px] font-sans font-normal text-muted">左侧</span>
+            </button>
+            <button type="button" data-face="R" class="move-btn btn-editorial min-h-[44px] rounded-md border border-hairline bg-paper hover:border-terracotta text-xs font-mono font-semibold text-ink flex flex-col items-center justify-center leading-tight">
+              <span class="move-code">R</span>
+              <span class="text-[10px] font-sans font-normal text-muted">右侧</span>
+            </button>
+            <button type="button" data-face="F" class="move-btn btn-editorial min-h-[44px] rounded-md border border-hairline bg-paper hover:border-terracotta text-xs font-mono font-semibold text-ink flex flex-col items-center justify-center leading-tight">
+              <span class="move-code">F</span>
+              <span class="text-[10px] font-sans font-normal text-muted">前面</span>
+            </button>
+            <button type="button" data-face="B" class="move-btn btn-editorial min-h-[44px] rounded-md border border-hairline bg-paper hover:border-terracotta text-xs font-mono font-semibold text-ink flex flex-col items-center justify-center leading-tight">
+              <span class="move-code">B</span>
+              <span class="text-[10px] font-sans font-normal text-muted">背面</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Row 3: Scramble, Primary Animated Solve ("动画复原"), & Secondary Instant Reset ("秒重置") -->
+        <div class="grid grid-cols-12 gap-1.5">
+          <button
+            id="btn-scramble"
+            type="button"
+            class="col-span-4 btn-editorial min-h-[44px] px-3 rounded-md border border-hairline bg-paper hover:border-ink/40 text-xs sm:text-sm font-medium text-ink flex items-center justify-center gap-1.5"
+          >
+            <span>随机打乱</span>
+          </button>
+
+          <button
+            id="btn-animate-solve"
+            type="button"
+            disabled
+            class="col-span-5 btn-editorial min-h-[44px] px-3 rounded-md border border-terracotta bg-terracotta hover:bg-terracottaHover text-xs sm:text-sm font-semibold text-surface flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="1 4 1 10 7 10"></polyline>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+            <span id="solve-btn-label">动画复原</span>
+          </button>
+
+          <button
+            id="btn-instant-reset"
+            type="button"
+            class="col-span-3 btn-editorial min-h-[44px] px-2.5 rounded-md border border-hairline bg-paper hover:border-ink/40 text-xs font-medium text-muted hover:text-ink flex items-center justify-center"
+          >
+            秒重置
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. ARCHITECTURAL EDITORIAL PALETTE & PROCEDURAL TEXTURES (NO EXTERNAL URLS)
+    // =========================================================================
+    const PALETTE = {
+      paperBg: 0xF6F4EF,
+      gridMajor: 0xD6CFC2,
+      gridMinor: 0xE7E2D8,
+      chassis: 0x262523,
+      gimbalSteel: 0x3A3D40,
+      brass: 0xB58938,
+      springSteel: 0x9A9DA1,
+      faces: {
+        U: { hex: 0xF4F1EA, name: '象牙白 (顶面 +Y)' },
+        D: { hex: 0xD99B26, name: '赭石黄 (底面 -Y)' },
+        F: { hex: 0xC85A32, name: '赤陶红 (前面 +Z)' },
+        B: { hex: 0x9E3E36, name: '砖陶红 (背面 -Z)' },
+        R: { hex: 0x3B6E8C, name: '板岩蓝 (右面 +X)' },
+        L: { hex: 0x3F7054, name: '森林绿 (左面 -X)' }
+      }
+    };
+
+    /**
+     * Generates a seamless tactile micro-grain bump texture for matte architectural tiles
+     */
+    function createMicroGrainTexture() {
+      const size = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const imgData = ctx.createImageData(size, size);
+      const data = imgData.data;
+
+      let seed = 1337;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      for (let i = 0; i < data.length; i += 4) {
+        const v = 115 + Math.floor(rand() * 35);
+        data[i] = v;
+        data[i + 1] = v;
+        data[i + 2] = v;
+        data[i + 3] = 255;
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      return tex;
+    }
+
+    /**
+     * Generates a linear brushed metal texture for the internal brass axial shafts
+     */
+    function createBrushedMetalTexture() {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, size, size);
+
+      let seed = 4242;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      for (let y = 0; y < size; y++) {
+        const shade = 108 + Math.floor(rand() * 48);
+        ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+        ctx.fillRect(0, y, size, 1);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    /**
+     * Creates a beveled/chamfered 3D box geometry using ExtrudeGeometry
+     * (Compatible with Three.js r128 core without extra geometry addons)
+     */
+    function createBeveledBoxGeometry(size, bevelSize) {
+      const half = size / 2 - bevelSize;
+      const shape = new THREE.Shape();
+      const r = bevelSize * 0.65;
+
+      shape.moveTo(-half + r, -half);
+      shape.lineTo(half - r, -half);
+      shape.quadraticCurveTo(half, -half, half, -half + r);
+      shape.lineTo(half, half - r);
+      shape.quadraticCurveTo(half, half, half - r, half);
+      shape.lineTo(-half + r, half);
+      shape.quadraticCurveTo(-half, half, -half, half - r);
+      shape.lineTo(-half, -half + r);
+      shape.quadraticCurveTo(-half, -half, -half + r, -half);
+
+      const geom = new THREE.ExtrudeGeometry(shape, {
+        depth: size - bevelSize * 2,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        steps: 1,
+        bevelSize: bevelSize,
+        bevelThickness: bevelSize
+      });
+      geom.center();
+      return geom;
+    }
+
+    const grainTex = createMicroGrainTexture();
+    const brushedTex = createBrushedMetalTexture();
+
+    // Shared PBR Materials
+    const chassisMaterial = new THREE.MeshStandardMaterial({
+      color: PALETTE.chassis,
+      roughness: 0.65,
+      metalness: 0.08,
+      bumpMap: grainTex,
+      bumpScale: 0.004
+    });
+
+    const gimbalMaterial = new THREE.MeshStandardMaterial({
+      color: PALETTE.gimbalSteel,
+      roughness: 0.42,
+      metalness: 0.72,
+      roughnessMap: brushedTex
+    });
+
+    const brassMaterial = new THREE.MeshStandardMaterial({
+      color: PALETTE.brass,
+      roughness: 0.25,
+      metalness: 0.85,
+      roughnessMap: brushedTex,
+      bumpMap: brushedTex,
+      bumpScale: 0.009
+    });
+
+    const springMaterial = new THREE.MeshStandardMaterial({
+      color: PALETTE.springSteel,
+      roughness: 0.30,
+      metalness: 0.88
+    });
+
+    const tileMaterials = {};
+    for (const [key, info] of Object.entries(PALETTE.faces)) {
+      tileMaterials[key] = new THREE.MeshStandardMaterial({
+        color: info.hex,
+        roughness: 0.44,
+        metalness: 0.04,
+        bumpMap: grainTex,
+        bumpScale: 0.005
+      });
+    }
+
+    const allManagedMaterials = [
+      chassisMaterial,
+      gimbalMaterial,
+      brassMaterial,
+      springMaterial,
+      ...Object.values(tileMaterials)
+    ];
+
+    // =========================================================================
+    // 2. WEB AUDIO API MECHANICAL RATCHET CLICK SYNTHESIZER
+    // =========================================================================
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function playMechanicalClick(pitchFactor = 1.0, isComplete = false) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) audioCtx = new AudioCtx();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+
+        if (isComplete) {
+          // Crisp two-tone brass lock confirmation chime
+          [523.25, 783.99].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.055);
+            gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.055 + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.055 + 0.24);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.055);
+            osc.stop(now + idx * 0.055 + 0.26);
+          });
+          return;
+        }
+
+        // Tactile mechanical detent click
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(620 * pitchFactor, now);
+        osc.frequency.exponentialRampToValueAtTime(190 * pitchFactor, now + 0.038);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.095, now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      } catch (err) {
+        // Ignore audio errors if blocked by browser policy
+      }
+    }
+
+    // =========================================================================
+    // 3. THREE.JS SCENE, STUDIO LIGHTING & ARCHITECTURAL DRAFTING FLOOR
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(PALETTE.paperBg);
+    scene.fog = new THREE.Fog(PALETTE.paperBg, 16, 34);
+
+    const camera = new THREE.PerspectiveCamera(
+      38,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+    const DEFAULT_CAM_POS = new THREE.Vector3(6.3, 5.1, 7.3);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    container.appendChild(renderer.domElement);
+
+    // Three-point architectural studio lighting rig
+    const hemiLight = new THREE.HemisphereLight(0xFFFDF8, 0xDDD6C8, 0.85);
+    hemiLight.position.set(0, 14, 0);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xFFFBF2, 1.35);
+    keyLight.position.set(7.5, 11.5, 8.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 26;
+    const shadowBound = 5.6;
+    keyLight.shadow.camera.left = -shadowBound;
+    keyLight.shadow.camera.right = shadowBound;
+    keyLight.shadow.camera.top = shadowBound;
+    keyLight.shadow.camera.bottom = -shadowBound;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xE8EEF5, 0.55);
+    fillLight.position.set(-7.5, 3.0, -6.5);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xFFF3E0, 0.42);
+    rimLight.position.set(-4.0, -6.0, 7.0);
+    scene.add(rimLight);
+
+    // Architectural Drafting Grid Floor
+    const floorY = -3.45;
+    const gridHelper = new THREE.GridHelper(22, 22, PALETTE.gridMajor, PALETTE.gridMinor);
+    gridHelper.position.y = floorY;
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = 0.65;
+    scene.add(gridHelper);
+
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 24),
+      new THREE.ShadowMaterial({ opacity: 0.09 })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = floorY + 0.002;
+    shadowPlane.receiveShadow = true;
+    scene.add(shadowPlane);
+
+    // OrbitControls
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.enablePan = false;
+    controls.minDistance = 4.2;
+    controls.maxDistance = 16.5;
+    controls.target.set(0, 0, 0);
+
+    // =========================================================================
+    // 4. PROCEDURAL 3D MECHANICAL ASSEMBLY (CORE SPIDER + 26 BEVELED CUBIES)
+    // =========================================================================
+    const cubeAssemblyGroup = new THREE.Group();
+    scene.add(cubeAssemblyGroup);
+
+    const rotationPivot = new THREE.Group();
+    cubeAssemblyGroup.add(rotationPivot);
+
+    const inspectableObjects = [];
+    const cubies = [];
+
+    // --- 4A. Internal 3-Axis Mechanical Core Spider ---
+    const coreGroup = new THREE.Group();
+    cubeAssemblyGroup.add(coreGroup);
+
+    // Central Dark Steel Gimbal Spider Hub
+    const hubGeo = createBeveledBoxGeometry(0.74, 0.09);
+    const hubMesh = new THREE.Mesh(hubGeo, gimbalMaterial);
+    hubMesh.castShadow = true;
+    hubMesh.receiveShadow = true;
+    hubMesh.userData.partInfo = {
+      name: '中心三轴万向钢座',
+      type: '核心基座 · Gimbal Hub',
+      coords: '(0, 0, 0)',
+      rootGroup: coreGroup
+    };
+    coreGroup.add(hubMesh);
+    inspectableObjects.push(hubMesh);
+
+    // 6 Brushed Brass Axial Shafts, Helical Steel Spring Coils & Center Screw Caps
+    const axesSpecs = [
+      { dir: new THREE.Vector3(1, 0, 0), label: '+X 右轴' },
+      { dir: new THREE.Vector3(-1, 0, 0), label: '-X 左轴' },
+      { dir: new THREE.Vector3(0, 1, 0), label: '+Y 顶轴' },
+      { dir: new THREE.Vector3(0, -1, 0), label: '-Y 底轴' },
+      { dir: new THREE.Vector3(0, 0, 1), label: '+Z 前轴' },
+      { dir: new THREE.Vector3(0, 0, -1), label: '-Z 后轴' }
+    ];
+
+    const shaftGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.94, 24);
+    const washerGeo = new THREE.CylinderGeometry(0.20, 0.20, 0.06, 24);
+    const screwCapGeo = new THREE.CylinderGeometry(0.175, 0.175, 0.075, 24);
+
+    // Build a true continuous helical coil geometry for each tension spring
+    function createHelicalSpringGeometry(radius, tubeRadius, height, turns) {
+      const points = [];
+      const segments = 64;
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
+        const angle = t * Math.PI * 2 * turns;
+        const y = (t - 0.5) * height;
+        points.push(new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius));
+      }
+      const curve = new THREE.CatmullRomCurve3(points);
+      return new THREE.TubeGeometry(curve, 64, tubeRadius, 8, false);
+    }
+
+    const helicalSpringGeo = createHelicalSpringGeometry(0.155, 0.022, 0.24, 4.2);
+
+    axesSpecs.forEach(({ dir, label }) => {
+      const armGroup = new THREE.Group();
+      const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      armGroup.quaternion.copy(quat);
+
+      // Brushed brass axial shaft
+      const shaft = new THREE.Mesh(shaftGeo, brassMaterial);
+      shaft.position.y = 0.52;
+      shaft.castShadow = true;
+      armGroup.add(shaft);
+
+      // Lower steel seating washer
+      const washer = new THREE.Mesh(washerGeo, springMaterial);
+      washer.position.y = 0.64;
+      armGroup.add(washer);
+
+      // Helical steel tension spring coil
+      const springCoil = new THREE.Mesh(helicalSpringGeo, springMaterial);
+      springCoil.position.y = 0.79;
+      armGroup.add(springCoil);
+
+      // Brass center retaining screw cap
+      const screwCap = new THREE.Mesh(screwCapGeo, brassMaterial);
+      screwCap.position.y = 0.96;
+      armGroup.add(screwCap);
+
+      const shaftInfo = {
+        name: `黄铜轴臂 (${label})`,
+        type: '黄铜轴臂 · Brass Shaft',
+        coords: `(${dir.x}, ${dir.y}, ${dir.z})`,
+        rootGroup: armGroup
+      };
+
+      const springInfo = {
+        name: `钢制张力弹簧 (${label})`,
+        type: '钢制弹簧 · Tension Coil',
+        coords: `(${dir.x}, ${dir.y}, ${dir.z})`,
+        rootGroup: armGroup
+      };
+
+      shaft.userData.partInfo = shaftInfo;
+      screwCap.userData.partInfo = shaftInfo;
+      washer.userData.partInfo = springInfo;
+      springCoil.userData.partInfo = springInfo;
+
+      [shaft, washer, springCoil, screwCap].forEach(m => inspectableObjects.push(m));
+      coreGroup.add(armGroup);
+    });
+
+    // --- 4B. 26 Beveled Outer Mechanical Cubies ---
+    const CUBIE_STEP = 1.03;
+    const CHASSIS_SIZE = 0.965;
+    const TILE_SIZE = 0.81;
+    const TILE_THICKNESS = 0.042;
+
+    const chassisGeo = createBeveledBoxGeometry(CHASSIS_SIZE, 0.075);
+    const tileGeo = createBeveledBoxGeometry(TILE_SIZE, 0.016);
+    // Flatten tile thickness cleanly
+    tileGeo.scale(1, 1, TILE_THICKNESS / TILE_SIZE);
+    const anchorFootGeo = new THREE.CylinderGeometry(0.135, 0.185, 0.24, 16);
+
+    function classifyCubie(gx, gy, gz) {
+      const nonZero = Math.abs(gx) + Math.abs(gy) + Math.abs(gz);
+      if (nonZero === 3) {
+        return { code: 'Corner', cn: '角块', layerFactor: 1.28 };
+      }
+      if (nonZero === 2) {
+        return { code: 'Edge', cn: '棱块', layerFactor: 1.08 };
+      }
+      return { code: 'Center', cn: '中心块', layerFactor: 0.78 };
+    }
+
+    function buildCubieName(gx, gy, gz, cnType) {
+      const xLabel = gx === 1 ? '右' : gx === -1 ? '左' : '';
+      const yLabel = gy === 1 ? '顶' : gy === -1 ? '底' : '';
+      const zLabel = gz === 1 ? '前' : gz === -1 ? '后' : '';
+      return `${yLabel}${zLabel}${xLabel}${cnType}`;
+    }
+
+    for (let gx = -1; gx <= 1; gx++) {
+      for (let gy = -1; gy <= 1; gy++) {
+        for (let gz = -1; gz <= 1; gz++) {
+          if (gx === 0 && gy === 0 && gz === 0) continue;
+
+          const cubieGroup = new THREE.Group();
+          const meta = classifyCubie(gx, gy, gz);
+          const partName = buildCubieName(gx, gy, gz, meta.cn);
+
+          // 1. Chamfered dark matte charcoal inner shell
+          const chassisMesh = new THREE.Mesh(chassisGeo, chassisMaterial);
+          chassisMesh.castShadow = true;
+          chassisMesh.receiveShadow = true;
+          cubieGroup.add(chassisMesh);
+
+          // 2. Internal anti-pop anchor foot pointing toward core
+          const inwardDir = new THREE.Vector3(-gx, -gy, -gz).normalize();
+          const footMesh = new THREE.Mesh(anchorFootGeo, chassisMaterial);
+          footMesh.position.copy(inwardDir).multiplyScalar(0.45);
+          footMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), inwardDir);
+          cubieGroup.add(footMesh);
+
+          // 3. Recessed matte architectural stickers
+          const faceConfigs = [
+            { cond: gx === 1, key: 'R', pos: [CHASSIS_SIZE / 2 + 0.006, 0, 0], rot: [0, Math.PI / 2, 0] },
+            { cond: gx === -1, key: 'L', pos: [-CHASSIS_SIZE / 2 - 0.006, 0, 0], rot: [0, -Math.PI / 2, 0] },
+            { cond: gy === 1, key: 'U', pos: [0, CHASSIS_SIZE / 2 + 0.006, 0], rot: [-Math.PI / 2, 0, 0] },
+            { cond: gy === -1, key: 'D', pos: [0, -CHASSIS_SIZE / 2 - 0.006, 0], rot: [Math.PI / 2, 0, 0] },
+            { cond: gz === 1, key: 'F', pos: [0, 0, CHASSIS_SIZE / 2 + 0.006], rot: [0, 0, 0] },
+            { cond: gz === -1, key: 'B', pos: [0, 0, -CHASSIS_SIZE / 2 - 0.006], rot: [0, Math.PI, 0] }
+          ];
+
+          const meshesInCubie = [chassisMesh, footMesh];
+
+          faceConfigs.forEach(fc => {
+            if (!fc.cond) return;
+            const tileMesh = new THREE.Mesh(tileGeo, tileMaterials[fc.key]);
+            tileMesh.position.set(...fc.pos);
+            tileMesh.rotation.set(...fc.rot);
+            tileMesh.castShadow = true;
+            tileMesh.receiveShadow = true;
+            cubieGroup.add(tileMesh);
+            meshesInCubie.push(tileMesh);
+          });
+
+          const cubieRecord = {
+            group: cubieGroup,
+            grid: new THREE.Vector3(gx, gy, gz),
+            homeGrid: new THREE.Vector3(gx, gy, gz),
+            homeQuat: new THREE.Quaternion(),
+            meta,
+            partName,
+            meshes: meshesInCubie
+          };
+
+          const partInfo = {
+            name: partName,
+            type: `${meta.cn} · ${meta.code}`,
+            getCoords: () => `(${cubieRecord.grid.x}, ${cubieRecord.grid.y}, ${cubieRecord.grid.z})`,
+            rootGroup: cubieGroup
+          };
+
+          meshesInCubie.forEach(m => {
+            m.userData.partInfo = partInfo;
+            inspectableObjects.push(m);
+          });
+
+          cubies.push(cubieRecord);
+          cubeAssemblyGroup.add(cubieGroup);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. RADIAL EXPLODED VIEW & ALGEBRAIC MOVE HISTORY ENGINE
+    // =========================================================================
+    let explodeProgress = 0;
+    let targetExplode = 0;
+
+    function computeCubiePosition(gridVec, layerFactor, explodeRatio) {
+      const basePos = gridVec.clone().multiplyScalar(CUBIE_STEP);
+      if (explodeRatio <= 0.0001) return basePos;
+      const radialOffset = 1.65 * layerFactor * explodeRatio;
+      return basePos.addScaledVector(gridVec, radialOffset);
+    }
+
+    function applyExplosionTransforms() {
+      cubies.forEach(c => {
+        if (c.group.parent === cubeAssemblyGroup) {
+          c.group.position.copy(
+            computeCubiePosition(c.grid, c.meta.layerFactor, explodeProgress)
+          );
+        }
+      });
+      coreGroup.scale.setScalar(1 + explodeProgress * 0.08);
+    }
+
+    // Standard Rubik's Cube Face Definitions (Clockwise looking directly at face)
+    const FACE_AXES = {
+      U: { axis: new THREE.Vector3(0, 1, 0), filter: g => g.y === 1, cwAngle: -Math.PI / 2 },
+      D: { axis: new THREE.Vector3(0, 1, 0), filter: g => g.y === -1, cwAngle: Math.PI / 2 },
+      R: { axis: new THREE.Vector3(1, 0, 0), filter: g => g.x === 1, cwAngle: -Math.PI / 2 },
+      L: { axis: new THREE.Vector3(1, 0, 0), filter: g => g.x === -1, cwAngle: Math.PI / 2 },
+      F: { axis: new THREE.Vector3(0, 0, 1), filter: g => g.z === 1, cwAngle: -Math.PI / 2 },
+      B: { axis: new THREE.Vector3(0, 0, 1), filter: g => g.z === -1, cwAngle: Math.PI / 2 }
+    };
+
+    /**
+     * Algebraic Move History Stack
+     * Each entry: { face: 'U'|'D'|'L'|'R'|'F'|'B', turns: 1 (CW) | -1 (CCW / Prime) }
+     * Automatically cancels inverse pairs (R followed by R') and simplifies triples (R R R -> R').
+     */
+    const moveHistory = [];
+
+    function pushMoveToHistory(face, turns) {
+      const normalizedTurns = turns === -1 ? -1 : 1;
+      if (moveHistory.length > 0 && moveHistory[moveHistory.length - 1].face === face) {
+        const prev = moveHistory[moveHistory.length - 1];
+        // Sum modulo 4 in range [-1, 0, 1, 2]
+        let combined = (prev.turns + normalizedTurns) % 4;
+        if (combined === 3) combined = -1;
+        if (combined === -3) combined = 1;
+        if (combined === -2) combined = 2;
+
+        if (combined === 0) {
+          moveHistory.pop();
+        } else if (combined === 2) {
+          // Represent 180-degree double turn cleanly as two identical quarter turns
+          prev.turns = normalizedTurns;
+          moveHistory.push({ face, turns: normalizedTurns });
+        } else {
+          prev.turns = combined;
+        }
+      } else {
+        moveHistory.push({ face, turns: normalizedTurns });
+      }
+    }
+
+    function formatMoveNotation(face, turns) {
+      return turns === -1 ? `${face}'` : face;
+    }
+
+    // Animation Queue & Solve Playback State
+    const animationQueue = [];
+    let activeTwist = null;
+    let isSolving = false;
+    let solveTotalSteps = 0;
+    let solveCompletedSteps = 0;
+
+    /**
+     * Enqueues a quarter-turn animation.
+     * @param {string} face - 'U' | 'D' | 'L' | 'R' | 'F' | 'B'
+     * @param {number} turns - 1 for clockwise, -1 for counter-clockwise (')
+     * @param {object} opts - { durationMs, recordHistory, isSolveStep, pitch }
+     */
+    function enqueueQuarterTurn(face, turns = 1, opts = {}) {
+      if (!FACE_AXES[face]) return;
+      const {
+        durationMs = 220,
+        recordHistory = true,
+        isSolveStep = false,
+        pitch = turns === -1 ? 0.92 : 1.04
+      } = opts;
+
+      animationQueue.push({
+        face,
+        turns,
+        durationMs,
+        recordHistory,
+        isSolveStep,
+        pitch
+      });
+      processAnimationQueue();
+    }
+
+    function processAnimationQueue() {
+      if (activeTwist || animationQueue.length === 0) return;
+
+      const step = animationQueue.shift();
+      const def = FACE_AXES[step.face];
+      const layerCubies = cubies.filter(c => def.filter(c.grid));
+
+      // Attach layer cubies to pivot at origin (works identically at any explosion level)
+      rotationPivot.position.set(0, 0, 0);
+      rotationPivot.rotation.set(0, 0, 0);
+      rotationPivot.updateMatrixWorld();
+
+      layerCubies.forEach(c => {
+        rotationPivot.attach(c.group);
+      });
+
+      if (step.recordHistory) {
+        pushMoveToHistory(step.face, step.turns);
+        syncHudAndControls();
+      }
+
+      if (step.isSolveStep) {
+        const currentStepNum = solveCompletedSteps + 1;
+        const notation = formatMoveNotation(step.face, step.turns);
+        setSolveStatusPill(
+          `复原中 ${currentStepNum} / ${solveTotalSteps} · ${notation}`,
+          'solving'
+        );
+      }
+
+      playMechanicalClick(step.pitch, false);
+
+      activeTwist = {
+        step,
+        def,
+        layerCubies,
+        targetAngle: def.cwAngle * step.turns,
+        elapsed: 0,
+        duration: step.durationMs
+      };
+    }
+
+    function updateActiveTwist(deltaMs) {
+      if (!activeTwist) return;
+
+      activeTwist.elapsed += deltaMs;
+      const rawT = Math.min(activeTwist.elapsed / activeTwist.duration, 1);
+      // Snappy cubic-out easing for authentic mechanical detent feel
+      const easedT = 1 - Math.pow(1 - rawT, 3);
+
+      rotationPivot.setRotationFromAxisAngle(
+        activeTwist.def.axis,
+        activeTwist.targetAngle * easedT
+      );
+      rotationPivot.updateMatrixWorld();
+
+      if (rawT >= 1) {
+        const finalQuat = new THREE.Quaternion().setFromAxisAngle(
+          activeTwist.def.axis,
+          activeTwist.targetAngle
+        );
+
+        activeTwist.layerCubies.forEach(c => {
+          cubeAssemblyGroup.attach(c.group);
+
+          // Update integer logical grid coordinates (-1, 0, 1)
+          c.grid.applyQuaternion(finalQuat);
+          c.grid.x = Math.round(c.grid.x);
+          c.grid.y = Math.round(c.grid.y);
+          c.grid.z = Math.round(c.grid.z);
+
+          // Re-align exploded/assembled position cleanly
+          c.group.position.copy(
+            computeCubiePosition(c.grid, c.meta.layerFactor, explodeProgress)
+          );
+        });
+
+        rotationPivot.rotation.set(0, 0, 0);
+
+        if (activeTwist.step.isSolveStep) {
+          solveCompletedSteps += 1;
+          moveHistory.pop();
+          syncHudAndControls();
+        }
+
+        const wasSolveStep = activeTwist.step.isSolveStep;
+        activeTwist = null;
+
+        // Refresh inspected part coordinates if selected
+        if (selectedPartInfo && selectedPartInfo.getCoords) {
+          hudCoordsEl.textContent = `坐标: ${selectedPartInfo.getCoords()}`;
+        }
+
+        if (animationQueue.length > 0) {
+          processAnimationQueue();
+        } else if (wasSolveStep && isSolving) {
+          // Animated Solve sequence completed!
+          isSolving = false;
+          solveTotalSteps = 0;
+          solveCompletedSteps = 0;
+          playMechanicalClick(1.0, true);
+          syncHudAndControls();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. SCRAMBLE, STEP-BY-STEP ANIMATED SOLVE & INSTANT RESET
+    // =========================================================================
+    function scrambleCube() {
+      if (isSolving) return;
+      const faces = Object.keys(FACE_AXES);
+      let prevFace = '';
+
+      for (let i = 0; i < 14; i++) {
+        let face;
+        do {
+          face = faces[Math.floor(Math.random() * faces.length)];
+        } while (face === prevFace);
+        prevFace = face;
+
+        const turns = Math.random() > 0.5 ? 1 : -1;
+        enqueueQuarterTurn(face, turns, {
+          durationMs: 110,
+          recordHistory: true,
+          isSolveStep: false,
+          pitch: 1.08 + (i % 3) * 0.04
+        });
+      }
+    }
+
+    /**
+     * Step-by-Step Animated Solve ("动画复原")
+     * Reverses the simplified moveHistory stack move-by-move with crisp 180ms quarter turns.
+     */
+    function startAnimatedSolve() {
+      if (isSolving || moveHistory.length === 0) return;
+
+      // Cancel any non-solve queued turns cleanly before solving
+      animationQueue.length = 0;
+
+      // Build exact reverse sequence from the simplified history stack
+      const reverseMoves = [...moveHistory].reverse().map(m => ({
+        face: m.face,
+        turns: -m.turns
+      }));
+
+      isSolving = true;
+      solveTotalSteps = reverseMoves.length;
+      solveCompletedSteps = 0;
+      syncHudAndControls();
+
+      reverseMoves.forEach((rev, idx) => {
+        enqueueQuarterTurn(rev.face, rev.turns, {
+          durationMs: 180,
+          recordHistory: false,
+          isSolveStep: true,
+          pitch: 0.96 + (idx / Math.max(1, reverseMoves.length)) * 0.24
+        });
+      });
+    }
+
+    /**
+     * Secondary Instant Reset ("秒重置")
+     * Immediately snaps all 26 cubies to home coordinates and clears history.
+     */
+    function instantResetCube() {
+      animationQueue.length = 0;
+      isSolving = false;
+      solveTotalSteps = 0;
+      solveCompletedSteps = 0;
+
+      if (activeTwist) {
+        activeTwist.layerCubies.forEach(c => cubeAssemblyGroup.attach(c.group));
+        rotationPivot.rotation.set(0, 0, 0);
+        activeTwist = null;
+      }
+
+      cubies.forEach(c => {
+        c.grid.copy(c.homeGrid);
+        c.group.quaternion.copy(c.homeQuat);
+        c.group.position.copy(
+          computeCubiePosition(c.grid, c.meta.layerFactor, explodeProgress)
+        );
+      });
+
+      moveHistory.length = 0;
+      playMechanicalClick(0.85, false);
+
+      if (selectedPartInfo && selectedPartInfo.getCoords) {
+        hudCoordsEl.textContent = `坐标: ${selectedPartInfo.getCoords()}`;
+      }
+
+      syncHudAndControls();
+    }
+
+    // =========================================================================
+    // 7. HUD TELEMETRY & UI SYNCHRONIZATION
+    // =========================================================================
+    const solveStatusPillEl = document.getElementById('solve-status-pill');
+    const historyCountEl = document.getElementById('history-count');
+    const btnAnimateSolve = document.getElementById('btn-animate-solve');
+    const solveBtnLabelEl = document.getElementById('solve-btn-label');
+    const btnScramble = document.getElementById('btn-scramble');
+    const moveBtns = document.querySelectorAll('.move-btn');
+
+    function setSolveStatusPill(text, mode) {
+      solveStatusPillEl.textContent = text;
+      if (mode === 'solved') {
+        solveStatusPillEl.className = 'inline-flex items-center gap-1.5 font-mono tabular-nums text-xs font-medium px-2 py-0.5 rounded bg-forestTint border border-forest/25 text-forest truncate';
+      } else if (mode === 'solving') {
+        solveStatusPillEl.className = 'inline-flex items-center gap-1.5 font-mono tabular-nums text-xs font-semibold px-2 py-0.5 rounded bg-terracottaTint border border-terracotta/40 text-terracotta truncate';
+      } else {
+        solveStatusPillEl.className = 'inline-flex items-center gap-1.5 font-mono tabular-nums text-xs font-medium px-2 py-0.5 rounded bg-paper border border-hairline text-ink truncate';
+      }
+    }
+
+    function syncHudAndControls() {
+      const remaining = moveHistory.length;
+      historyCountEl.textContent = String(remaining);
+
+      if (isSolving) {
+        btnAnimateSolve.disabled = true;
+        btnScramble.disabled = true;
+        moveBtns.forEach(b => (b.disabled = true));
+        solveBtnLabelEl.textContent = '正在复原...';
+      } else {
+        btnScramble.disabled = false;
+        moveBtns.forEach(b => (b.disabled = false));
+        btnAnimateSolve.disabled = remaining === 0;
+        solveBtnLabelEl.textContent = remaining > 0 ? `动画复原 (${remaining}步)` : '动画复原';
+
+        if (remaining === 0) {
+          setSolveStatusPill('已完整复原', 'solved');
+        } else {
+          const lastMove = moveHistory[remaining - 1];
+          const lastNotation = formatMoveNotation(lastMove.face, lastMove.turns);
+          setSolveStatusPill(`已打乱 · 最近 ${lastNotation}`, 'scrambled');
+        }
+      }
+    }
+
+    // Prime (Counter-Clockwise) Direction Toggle
+    let isPrimeMode = false;
+    const btnPrimeToggle = document.getElementById('btn-prime-toggle');
+    const primeSymbolEl = document.getElementById('prime-symbol');
+    const primeLabelEl = document.getElementById('prime-label');
+
+    function setPrimeMode(enabled) {
+      isPrimeMode = enabled;
+      btnPrimeToggle.setAttribute('aria-pressed', String(isPrimeMode));
+      if (isPrimeMode) {
+        btnPrimeToggle.className = 'btn-editorial min-h-[44px] px-2.5 rounded-md border border-terracotta bg-terracottaTint text-xs font-medium text-terracotta flex flex-col items-center justify-center leading-tight shrink-0';
+        primeSymbolEl.textContent = "CCW ↺";
+        primeLabelEl.textContent = "逆时针 (')";
+      } else {
+        btnPrimeToggle.className = 'btn-editorial min-h-[44px] px-2.5 rounded-md border border-hairline bg-paper hover:border-ink/40 text-xs font-medium text-ink flex flex-col items-center justify-center leading-tight shrink-0';
+        primeSymbolEl.textContent = 'CW ↻';
+        primeLabelEl.textContent = '顺时针';
+      }
+
+      document.querySelectorAll('.move-code').forEach(span => {
+        const baseFace = span.parentElement.dataset.face;
+        span.textContent = isPrimeMode ? `${baseFace}'` : baseFace;
+      });
+    }
+
+    btnPrimeToggle.addEventListener('click', () => {
+      setPrimeMode(!isPrimeMode);
+    });
+
+    // Bind 6-Face Rotation Buttons
+    moveBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isSolving) return;
+        const face = btn.dataset.face;
+        const turns = isPrimeMode ? -1 : 1;
+        enqueueQuarterTurn(face, turns, {
+          durationMs: 220,
+          recordHistory: true,
+          isSolveStep: false
+        });
+      });
+    });
+
+    document.getElementById('btn-scramble').addEventListener('click', scrambleCube);
+    document.getElementById('btn-animate-solve').addEventListener('click', startAnimatedSolve);
+    document.getElementById('btn-instant-reset').addEventListener('click', instantResetCube);
+
+    // Exploded View Slider & Presets
+    const explodeSlider = document.getElementById('explode-slider');
+    const explodeValueEl = document.getElementById('explode-value');
+    const presetBtns = document.querySelectorAll('.explode-preset-btn');
+
+    function syncPresetPills(percentVal) {
+      presetBtns.forEach(btn => {
+        const preset = Number(btn.dataset.explodePreset);
+        const isActive = preset === percentVal;
+        btn.className = isActive
+          ? 'explode-preset-btn btn-editorial min-h-[30px] px-2.5 text-xs font-medium rounded border border-terracotta bg-terracottaTint text-terracotta'
+          : 'explode-preset-btn btn-editorial min-h-[30px] px-2.5 text-xs font-medium rounded border border-hairline bg-paper text-ink hover:border-ink/40';
+      });
+    }
+
+    function setExplosionPercent(percent) {
+      const clamped = Math.max(0, Math.min(100, Number(percent)));
+      explodeSlider.value = clamped;
+      explodeValueEl.textContent = `${clamped}%`;
+      targetExplode = clamped / 100;
+      syncPresetPills(clamped);
+    }
+
+    explodeSlider.addEventListener('input', (e) => {
+      setExplosionPercent(e.target.value);
+    });
+
+    presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        setExplosionPercent(btn.dataset.explodePreset);
+      });
+    });
+
+    // Audio Mute / Unmute Toggle
+    const btnAudio = document.getElementById('btn-audio');
+    const iconSoundOn = document.getElementById('icon-sound-on');
+    const iconSoundOff = document.getElementById('icon-sound-off');
+
+    btnAudio.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      btnAudio.setAttribute('aria-pressed', String(soundEnabled));
+      if (soundEnabled) {
+        btnAudio.className = 'btn-editorial min-h-[34px] min-w-[34px] px-2 text-xs font-medium rounded-md border border-terracotta/50 bg-terracottaTint text-terracotta flex items-center justify-center';
+        iconSoundOn.classList.remove('hidden');
+        iconSoundOff.classList.add('hidden');
+        playMechanicalClick(1.15, false);
+      } else {
+        btnAudio.className = 'btn-editorial min-h-[34px] min-w-[34px] px-2 text-xs font-medium rounded-md border border-hairline bg-paper text-muted flex items-center justify-center';
+        iconSoundOn.classList.add('hidden');
+        iconSoundOff.classList.remove('hidden');
+      }
+    });
+
+    // Wireframe X-Ray Toggle
+    let isWireframe = false;
+    const btnWireframe = document.getElementById('btn-wireframe');
+    btnWireframe.addEventListener('click', () => {
+      isWireframe = !isWireframe;
+      btnWireframe.setAttribute('aria-pressed', String(isWireframe));
+      btnWireframe.className = isWireframe
+        ? 'btn-editorial min-h-[34px] px-2 text-xs font-medium rounded-md border border-terracotta bg-terracottaTint text-terracotta'
+        : 'btn-editorial min-h-[34px] px-2 text-xs font-medium rounded-md border border-hairline bg-paper text-ink hover:border-ink/40';
+
+      allManagedMaterials.forEach(mat => {
+        mat.wireframe = isWireframe;
+      });
+    });
+
+    // Auto-Orbit Toggle
+    const btnAutoRotate = document.getElementById('btn-autorotate');
+    btnAutoRotate.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      controls.autoRotateSpeed = 1.6;
+      btnAutoRotate.setAttribute('aria-pressed', String(controls.autoRotate));
+      btnAutoRotate.className = controls.autoRotate
+        ? 'btn-editorial min-h-[34px] px-2 text-xs font-medium rounded-md border border-terracotta bg-terracottaTint text-terracotta'
+        : 'btn-editorial min-h-[34px] px-2 text-xs font-medium rounded-md border border-hairline bg-paper text-ink hover:border-ink/40';
+    });
+
+    // Reset Camera View
+    document.getElementById('btn-reset-cam').addEventListener('click', () => {
+      camera.position.copy(DEFAULT_CAM_POS);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    });
+
+    // Desktop Keyboard Shortcuts (U, D, L, R, F, B; hold Shift for Prime ')
+    window.addEventListener('keydown', (e) => {
+      if (isSolving) return;
+      const key = e.key.toUpperCase();
+      if (FACE_AXES[key]) {
+        const turns = (e.shiftKey || isPrimeMode) ? -1 : 1;
+        enqueueQuarterTurn(key, turns, {
+          durationMs: 210,
+          recordHistory: true,
+          isSolveStep: false
+        });
+      }
+    });
+
+    // =========================================================================
+    // 8. RAYCAST PART INSPECTION
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+    let selectedPartInfo = null;
+    let highlightPulseTime = 0;
+    let highlightedMeshes = [];
+
+    const hudNameEl = document.getElementById('hud-part-name');
+    const hudTypeEl = document.getElementById('hud-part-type');
+    const hudCoordsEl = document.getElementById('hud-part-coords');
+
+    function setHighlightedMeshes(meshes) {
+      highlightedMeshes.forEach(m => {
+        if (m.userData.clonedMat) {
+          m.material.dispose();
+          m.material = m.userData.origMat;
+          m.userData.clonedMat = false;
+        }
+      });
+      highlightedMeshes = [];
+
+      meshes.forEach(m => {
+        m.userData.origMat = m.material;
+        m.material = m.material.clone();
+        m.material.emissive = new THREE.Color(0xC85A32);
+        m.material.emissiveIntensity = 0.24;
+        m.userData.clonedMat = true;
+        highlightedMeshes.push(m);
+      });
+    }
+
+    function inspectAtPointer(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(inspectableObjects, false);
+
+      if (hits.length > 0) {
+        const hitMesh = hits[0].object;
+        const info = hitMesh.userData.partInfo;
+        if (info) {
+          selectedPartInfo = info;
+          hudNameEl.textContent = info.name;
+          hudTypeEl.textContent = info.type;
+          const coordsStr = info.getCoords ? info.getCoords() : info.coords;
+          hudCoordsEl.textContent = `坐标: ${coordsStr}`;
+
+          const groupMeshes = [];
+          info.rootGroup.traverse(child => {
+            if (child.isMesh) groupMeshes.push(child);
+          });
+          setHighlightedMeshes(groupMeshes);
+          highlightPulseTime = 0;
+          return;
+        }
+      }
+
+      // Reset to whole-assembly overview on background tap
+      selectedPartInfo = null;
+      setHighlightedMeshes([]);
+      hudNameEl.textContent = '整机装配体 (27 构件)';
+      hudTypeEl.textContent = '总成视图';
+      hudCoordsEl.textContent = '坐标: (0, 0, 0)';
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - pointerDownPos.x;
+      const dy = e.clientY - pointerDownPos.y;
+      if (Math.hypot(dx, dy) < 6) {
+        inspectAtPointer(e.clientX, e.clientY);
+      }
+    });
+
+    // Responsive Viewport Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 9. MAIN ANIMATION & RENDER LOOP
+    // =========================================================================
+    let lastFrameTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      const deltaMs = Math.min(now - lastFrameTime, 50);
+      lastFrameTime = now;
+
+      // Smoothly interpolate radial explosion
+      if (Math.abs(explodeProgress - targetExplode) > 0.0005) {
+        explodeProgress += (targetExplode - explodeProgress) * Math.min(1, deltaMs * 0.014);
+        if (Math.abs(explodeProgress - targetExplode) < 0.0005) {
+          explodeProgress = targetExplode;
+        }
+        applyExplosionTransforms();
+      }
+
+      // Advance active 90-degree layer twist
+      updateActiveTwist(deltaMs);
+
+      // Subtle breathing highlight on inspected part
+      if (highlightedMeshes.length > 0) {
+        highlightPulseTime += deltaMs * 0.004;
+        const pulse = 0.20 + Math.sin(highlightPulseTime) * 0.07;
+        highlightedMeshes.forEach(m => {
+          m.material.emissiveIntensity = pulse;
+        });
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    applyExplosionTransforms();
+    syncHudAndControls();
+    window.onload = () => {
+      lastFrameTime = performance.now();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
