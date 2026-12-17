@@ -477,10 +477,11 @@ function main() {
   lineDecal.rotation.x = -TURN; lineDecal.position.set(0, .006, END_Z+1); lower.add(lineDecal);
 
   /* ---------- 状态 ---------- */
-  let state = 'door';                 // door → entering → walk ⇄ focus → returning
+  let state = 'door';                 // door → entering → walk ⇄ focus → returning；walk 可退回 door
   let dirty = true;
   const invalidate = () => { dirty = true; };
-  const cam = { v:0, target:0, speed:0 };  // 路程、滚动目标和跟随速度
+  const EXIT = 2.6;                   // 门外可退的路程：cam.v 从 -EXIT（门外）到 distance（尽头）
+  const cam = { v:-EXIT, target:-EXIT, speed:0 };  // 路程、滚动目标和跟随速度
   const par = { x: 0, y: 0, yaw: 0, pitch: 0 };
   const doorK = { v: 0 }, focusK = { v:0, target:0, speed:0 };
   const doorPose = { x: 0, y: 1.55, z: 3.4, yaw: 0, pitch: 0 };
@@ -544,7 +545,9 @@ function main() {
     };
   }
 
-  const progress = () => clamp(window.scrollY / scrollRange, 0, 1);
+  const pxPerUnit = () => scrollRange / distance;
+  const scrollFor = (v) => (v + EXIT) * pxPerUnit();
+  const progress = () => clamp((window.scrollY / pxPerUnit() - EXIT) / distance, 0, 1);
   const stationP = (it) => it.station / distance;
 
   function resize() {
@@ -556,8 +559,8 @@ function main() {
     stacked = (w<=760 || w<=h) && !(h<=540 && w>h);
     yawMax = clamp(lerp(.61, .24, (camera.aspect-.65)/.9), .24, .61);
     scrollRange = Math.round(distance * PX_PER_UNIT * h);
-    track.style.height = (h+scrollRange) + 'px';
-    window.scrollTo(0, cam.target/distance * scrollRange);
+    track.style.height = (h + scrollRange + EXIT * pxPerUnit()) + 'px';
+    window.scrollTo(0, scrollFor(cam.target));
     if (focused) focusPose = poseFor(focused);
     const tangent=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
     // 横屏看完整小院，窄屏主要照顾门和招牌。
@@ -628,6 +631,18 @@ function main() {
     if (pendingFocus && !scrollTween && Math.abs(cam.v-pendingFocus.station)<.025) focusItem(pendingFocus);
     follow(focusK,dt,12,3);
     if (state === 'returning' && !focusK.v) finishReturn();
+    if (state === 'walk') {
+      doorK.v = clamp(1 + cam.v / EXIT, 0, 1);
+      const open = smooth(clamp((cam.v + EXIT) / 1.3, 0, 1));
+      entrance.hinges.forEach((hinge, i) => { hinge.y = (i === 0 ? 1.82 : -1.82) * open; });
+      if (cam.v <= -EXIT + .01 && cam.target <= -EXIT + .01) {
+        state = 'door';
+        root.classList.add('locked');
+        rail.inert = true; rail.classList.remove('on');
+        hint.textContent = COARSE ? '轻点推门' : '点击或滚轮往前推 · 推门进来';
+        hint.classList.add('on');
+      }
+    }
     walkPose(cam.v);
     facade.visible = doorK.v < 1;
     if (doorK.v < 1) mix(pose, doorPose, 1 - doorK.v);
@@ -714,7 +729,9 @@ function main() {
       root.classList.remove('locked');
       rail.inert = false;
       rail.classList.add('on');
-      hint.textContent = COARSE ? '向上滑往前走 · 点画框看说明' : '滚动前进 · 空格换站 · 点画看说明';
+      cam.target = 0;
+      window.scrollTo(0, scrollFor(0));   // 镜头从门外自动走进走廊起点
+      hint.textContent = COARSE ? '向上滑往前走 · 点画框看说明' : '滚轮往前推前进 · 往后拉后退 · 点画看说明';
       hint.classList.add('on');
       clearTimeout(hintTimer);
       hintTimer = setTimeout(() => hint.classList.remove('on'), 6000);
@@ -805,7 +822,7 @@ function main() {
     // 记录点击时真实的镜头位置，停止尚未走完的惯性。
     cam.speed=0; cam.target=cam.v;
     root.classList.add('locked','focusing');
-    window.scrollTo(0,cam.v/distance*scrollRange);
+    window.scrollTo(0,scrollFor(cam.v));
     state='focus'; focused=it; focusPose=poseFor(it);
     showLabel(it); hint.classList.remove('on');
     focusK.target=1; invalidate();
@@ -818,7 +835,7 @@ function main() {
   function finishReturn() {
     state='walk'; focused=null; focusPose=null;
     root.classList.remove('locked','focusing');
-    window.scrollTo(0,cam.v/distance*scrollRange);
+    window.scrollTo(0,scrollFor(cam.v));
   }
   lab.back.addEventListener('click',unfocus);
 
@@ -893,31 +910,39 @@ function main() {
     if (destination !== null) {
       // 跨楼长距离导航可能比镜头领先。中断时从当前画面的位置接管滚动。
       cam.target=cam.v; cam.speed=0;
-      window.scrollTo(0,cam.v/distance*scrollRange);
+      window.scrollTo(0,scrollFor(cam.v));
     }
     scrollTween?.kill(); scrollTween=null; destination=null; pendingFocus=null;
   }
-  addEventListener('wheel',cancelTrip,{passive:true});
+  addEventListener('wheel', (e) => {
+    if (listApi?.isOpen() || e.ctrlKey || e.metaKey) return;
+    if (state === 'door') { if (e.deltaY < 0) { e.preventDefault(); enter(); } return; }
+    if (state !== 'walk') { if (!e.target.closest?.('#label')) e.preventDefault(); return; }
+    e.preventDefault();
+    cancelTrip();
+    const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1;
+    window.scrollBy(0, -e.deltaY * unit);   // 滚轮往前推 = 前进，往后拉 = 后退
+  }, {passive:false});
   canvas.addEventListener('touchstart',cancelTrip,{passive:true});
   addEventListener('scroll', () => {
     if (state !== 'walk' || listApi?.isOpen()) return;
-    cam.target=progress()*distance;
-    if (scrollY>40 && !nearStairs) hint.classList.remove('on');
+    cam.target=clamp(window.scrollY / pxPerUnit() - EXIT, -EXIT, distance);
+    if (cam.target>0.2 && !nearStairs) hint.classList.remove('on');
     invalidate();
   }, {passive:true});
 
   function goTo(p) {
     if (state!=='walk' || listApi?.isOpen()) return;
     cancelTrip();
-    const start=cam.v/distance, end=clamp(p,0,1), length=Math.abs(start-end)*distance;
+    const start=cam.v/distance, end=clamp(p,-EXIT/distance,1), length=Math.abs(start-end)*distance;
     const obj={p:start};
     destination=end*distance;
     // 导航和按键只移动滚动位置。滑轮和手势随时能接手。
     scrollTween=gsap.to(obj,{
       p:end, duration:RM ? .01 : clamp(.4+length*.041,.55,2.65), ease:'power1.inOut',
       onUpdate() {
-        window.scrollTo(0,obj.p*scrollRange);
-        cam.target=progress()*distance;
+        window.scrollTo(0,scrollFor(obj.p*distance));
+        cam.target=clamp(window.scrollY / pxPerUnit() - EXIT, -EXIT, distance);
         invalidate();
       },
       onComplete() { scrollTween=null; }
@@ -926,7 +951,7 @@ function main() {
   function step(dir) {
     const pos = destination ?? cam.target;
     let next = dir>0 ? stops.find(s=>s>pos+.08) : stops.findLast(s=>s<pos-.08);
-    goTo(next===undefined ? (dir>0 ? 1 : 0) : next/distance);
+    goTo(next===undefined ? (dir>0 ? 1 : -EXIT/distance) : next/distance);
   }
   addEventListener('keydown', e => {
     if (listApi?.isOpen() || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -953,7 +978,7 @@ function main() {
     rail.appendChild(b); return b;
   }
   const icon = path => '<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d="'+path+'"/></svg>';
-  railButton('home','回到门口',0,icon('M3 21h18 M6 21V3h12v18 M9 21V6l6 2v13 M13 14h.1'));
+  railButton('home','回到门外',-EXIT,icon('M3 21h18 M6 21V3h12v18 M9 21V6l6 2v13 M13 14h.1'));
   function floorButtons(level,title,group) {
     if (!group.length) return;
     railButton('floor',title,group[0].station,level+'F',level);
